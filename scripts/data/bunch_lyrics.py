@@ -39,16 +39,34 @@ APPROVED_DIR = os.path.join(ROOT, "assets", "data", "bunched-approved")
 CUE_ONLY = re.compile(r"^\s*(all|call|solo|chorus|verse|bridge|refrain|coda|instrumental|lead|everyone)\s*:?\s*$", re.I)
 # a line the site prefixed with a spoken direction, e.g. "Talking: wherever you are, lift your hands"
 SPOKEN = re.compile(r"^\s*(talking|spoken|speaking|lead|pastor)\s*:\s*", re.I)
+# a medley track title left in the lyric body, e.g. "THE GLORY OF THE UNSEEN GOD BY PASTOR SAKI"
+TRACK_TITLE = re.compile(r"\bBY\b")
 
 
-def clean_lines(lines):
-    """Drop cues, and return the kept lines plus what was dropped so the report can show it."""
+def is_track_title(line):
+    """A medley writes the next song's title into the lyric body, in caps with a BY attribution."""
+    text = line.strip()
+    letters = [c for c in text if c.isalpha()]
+    if len(text) < 18 or not letters:
+        return False
+    if sum(1 for c in letters if c.isupper()) / len(letters) < 0.8:
+        return False
+    return bool(TRACK_TITLE.search(text))
+
+
+def clean_lines(lines, titles=None):
+    """Drop cues and medley track titles, and return the kept lines plus what was dropped."""
     kept, dropped = [], []
     for line in lines:
         if CUE_ONLY.match(line):
             dropped.append(line.strip())
             continue
         if SPOKEN.match(line):
+            dropped.append(line.strip())
+            continue
+        if is_track_title(line):
+            if titles is not None:
+                titles.append(line.strip())
             dropped.append(line.strip())
             continue
         if line.strip():
@@ -80,19 +98,56 @@ def bunch_section(lines):
     return slides
 
 
+def dedupe(lines):
+    """A chant repeats one line in every section. Show it once; no repeat markers, ministry does not use them."""
+    out = []
+    for line in lines:
+        if out and out[-1] == line:
+            continue
+        out.append(line)
+    return out
+
+
 def bunch_song(song, report):
     slides = []
+    titles = []
+    stream = []  # consecutive one line sections are one stream, so they bunch like ordinary lines
+
+    def flush():
+        nonlocal stream
+        if not stream:
+            return
+        for chunk in bunch_section(dedupe(stream)):
+            slides.append(chunk)
+        stream = []
+
     for section in song.get("sections", []):
-        kept, dropped = clean_lines(section.get("lines", []))
+        kept, dropped = clean_lines(section.get("lines", []), titles)
         report["droppedCues"] += len(dropped)
         if dropped:
             report["droppedSamples"].append({"slug": song["slug"], "dropped": dropped[:3]})
         if len(kept) == 1:
             report["oneLineSections"].append({"slug": song["slug"], "line": kept[0]})
+            stream.extend(kept)
+            continue
         if len(kept) >= LONG_SECTION:
             report["longSections"].append({"slug": song["slug"], "section": section.get("label", ""), "lines": len(kept)})
-        for chunk in bunch_section(kept):
-            slides.append(chunk)
+        flush()
+        slides.extend(bunch_section(kept))
+
+    flush()
+
+    # a chant section can leave a single line slide at the top of a song; fold it into a neighbour
+    folded = []
+    for chunk in slides:
+        if len(chunk) == 1 and folded and len(folded[-1]) + 1 <= MAX_LINES:
+            folded[-1].extend(chunk)
+        else:
+            folded.append(chunk)
+    slides = folded
+
+    if titles:
+        report["medleyTitles"].append({"slug": song["slug"], "titles": titles})
     return slides
 
 
@@ -120,6 +175,7 @@ def main():
         "oneLineSections": [],
         "longSections": [],
         "overMax": [],
+        "medleyTitles": [],
         "duplicateSlugs": [],
     }
 
@@ -190,6 +246,7 @@ def main():
         "oneLineSections": len(report["oneLineSections"]),
         "longSections": len(report["longSections"]),
         "overMax": len(report["overMax"]),
+        "medleyTitles": len(report["medleyTitles"]),
     }
 
     if not dry:
