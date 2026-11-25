@@ -1210,6 +1210,7 @@
         "icon": "Icon",
         "effect": "Effect",
         "slide_text": "Slide text",
+        "slide_section": "Section label",
         "slide_notes": "Slide notes",
         "current_output": "Output window"
     },

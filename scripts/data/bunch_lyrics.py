@@ -109,41 +109,48 @@ def dedupe(lines):
 
 
 def bunch_song(song, report):
+    """Returns slides as (lines, section) so each slide carries its section as metadata, never as content."""
     slides = []
     titles = []
     stream = []  # consecutive one line sections are one stream, so they bunch like ordinary lines
+    stream_label = ""
 
     def flush():
-        nonlocal stream
+        nonlocal stream, stream_label
         if not stream:
             return
         for chunk in bunch_section(dedupe(stream)):
-            slides.append(chunk)
+            slides.append((chunk, stream_label))
         stream = []
+        stream_label = ""
 
     for section in song.get("sections", []):
+        label = section.get("label", "")
         kept, dropped = clean_lines(section.get("lines", []), titles)
         report["droppedCues"] += len(dropped)
         if dropped:
             report["droppedSamples"].append({"slug": song["slug"], "dropped": dropped[:3]})
         if len(kept) == 1:
             report["oneLineSections"].append({"slug": song["slug"], "line": kept[0]})
+            if not stream:
+                stream_label = label
             stream.extend(kept)
             continue
         if len(kept) >= LONG_SECTION:
-            report["longSections"].append({"slug": song["slug"], "section": section.get("label", ""), "lines": len(kept)})
+            report["longSections"].append({"slug": song["slug"], "section": label, "lines": len(kept)})
         flush()
-        slides.extend(bunch_section(kept))
+        for chunk in bunch_section(kept):
+            slides.append((chunk, label))
 
     flush()
 
     # a chant section can leave a single line slide at the top of a song; fold it into a neighbour
     folded = []
-    for chunk in slides:
-        if len(chunk) == 1 and folded and len(folded[-1]) + 1 <= MAX_LINES:
-            folded[-1].extend(chunk)
+    for chunk, label in slides:
+        if len(chunk) == 1 and folded and len(folded[-1][0]) + 1 <= MAX_LINES:
+            folded[-1][0].extend(chunk)
         else:
-            folded.append(chunk)
+            folded.append((chunk, label))
     slides = folded
 
     if titles:
@@ -213,11 +220,11 @@ def main():
             report["withLyrics"] -= 1
             continue
 
-        for i, slide in enumerate(slides, 1):
+        for i, (slide, _label) in enumerate(slides, 1):
             if len(slide) > MAX_LINES:
                 report["overMax"].append({"slug": slug, "slide": i, "lines": len(slide)})
 
-        total_lines += sum(len(s) for s in slides)
+        total_lines += sum(len(s) for s, _label in slides)
         total_slides += len(slides)
         slide_counts.append(len(slides))
 
@@ -230,7 +237,7 @@ def main():
                 "labels": False,
                 "status": "generated",
                 "rule": "target 3 lines, max 5, no one line leftovers, no section labels",
-                "slides": [{"slide": i, "lines": s} for i, s in enumerate(slides, 1)],
+                "slides": [{"slide": i, "lines": lines, "section": label} for i, (lines, label) in enumerate(slides, 1)],
             }
             with open(os.path.join(OUT_DIR, f"{slug}.json"), "w") as handle:
                 json.dump(payload, handle, indent=2, ensure_ascii=False)

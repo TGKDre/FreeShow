@@ -2,7 +2,7 @@
     import { getContext, onDestroy } from "svelte"
     import type { Resolution } from "../../../types/Settings"
     import type { StageItem, StageLayout as TStageLayout } from "../../../types/Stage"
-    import { activePopup, activeStage, activeTimers, allOutputs, currentWindow, dictionary, media, outputs, outputSlideCache, refreshEditSlide, stageShows, timers, variables } from "../../stores"
+    import { activePopup, activeStage, activeTimers, allOutputs, currentWindow, dictionary, media, outputs, outputSlideCache, refreshEditSlide, showsCache, stageShows, timers, variables } from "../../stores"
     import { startResizing } from "../../utils/cursor"
     import { translateText } from "../../utils/language"
     import { sendBackgroundToStage } from "../../utils/stageTalk"
@@ -28,7 +28,7 @@
     import Movebox from "../system/Movebox.svelte"
     import SlideNotes from "./items/SlideNotes.svelte"
     import SlideText from "./items/SlideText.svelte"
-    import { getCustomStageLabel, getSlideTextItems, stageItemToItem } from "./stage"
+    import { getCustomStageLabel, getSlideSectionId, getSlideTextItems, stageItemToItem } from "./stage"
     import StageLayout from "./StageLayout.svelte"
 
     export let id: string
@@ -219,6 +219,8 @@
     $: stageOutputId = sourceOutputId && outputStores[sourceOutputId] ? sourceOutputId : getActiveOutputs(outputStores, false, true, true)[0]
     $: currentOutput = outputStores[stageOutputId] || {}
     $: currentSlide = currentOutput.out?.slide || (slideOffset !== 0 ? $outputSlideCache[stageOutputId] || null : null)
+    // the song section for this item's slide, read from slide metadata, never from the slide content
+    $: currentSection = currentSlide ? ($showsCache[currentSlide.id]?.slides || {})[getSlideSectionId(currentSlide, slideOffset)]?.section || "" : ""
 
     $: outputWindowId = item?.currentOutput?.source || stageOutputId
 
@@ -456,6 +458,10 @@
                     {/key}
                 {:else if item.type === "slide_notes" || id.includes("notes")}
                     <SlideNotes {currentSlide} {slideOffset} {autoSize} />
+                {:else if item.type === "slide_section"}
+                    <div class="section_marker" style="width: 100%;text-align: {item.alignX || 'left'};">
+                        {currentSection || (edit ? translateText("items.slide_section") : "")}
+                    </div>
                 {:else if item.type === "text"}
                     {#if edit}
                         {#key $refreshEditSlide}
@@ -508,6 +514,13 @@
 
         border-width: 0;
         border-style: solid;
+    }
+    .section_marker {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        padding: 0 10px;
+        line-height: 1.1;
     }
     .stage_item :global(.item) {
         -webkit-text-stroke-color: unset;

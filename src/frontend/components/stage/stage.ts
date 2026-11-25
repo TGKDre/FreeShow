@@ -17,7 +17,7 @@ const resolution = { width: 1920, height: 1080 }
 const halfWidth = resolution.width * 0.5
 const halfHeight = resolution.height * 0.5
 const DEFAULT_STYLE = `width: ${halfWidth}px;height: ${halfHeight}px;left: ${halfWidth * 0.5}px;top: ${halfHeight * 0.5}px;`
-const smallItems = ["timer", "clock", "slide_tracker"]
+const smallItems = ["timer", "clock", "slide_tracker", "slide_section"]
 
 export function addStageItem(itemType: string, options: any = {}, textValue = "") {
     if (typeof options === "string") {
@@ -46,7 +46,11 @@ export function addStageItem(itemType: string, options: any = {}, textValue = ""
 
         let item: StageItem = { type: itemType as any, style, align: "", ...options }
 
-        if (itemType === "text") {
+        if (itemType === "slide_section") {
+            // readable on a stage monitor, not sized for a wall
+            item.style += "font-size: 60px;font-weight: bold;color: #ffffff;"
+            item.alignX = "left"
+        } else if (itemType === "text") {
             item.lines = [{ align: "", text: [{ style: "", value: textValue || "" }] }]
         } else if (itemType === "slide_text") {
             const slideTextItems = existingItems.filter((i: any) => i.type === "slide_text")
@@ -211,6 +215,16 @@ export function getSlideTextItems(stageLayout: StageLayout, item: StageItem, _up
     const slideId = (customOffset !== null || slideIndex !== null) && showRef ? showRef[(customOffset ?? slideIndex)!]?.id || null : null
     const currentItems = get(showsCache)[currentSlide?.id]?.slides?.[slideId || ""]?.items || []
     return currentItems
+}
+
+
+/** which slide the section label comes from, resolved exactly like the slide text items */
+export function getSlideSectionId(currentSlide: any, slideOffset = 0) {
+    if (!currentSlide) return ""
+    const showRef = getLayoutRef(currentSlide.id)
+    const slideIndex = currentSlide.index !== undefined && currentSlide.id !== "temp" ? currentSlide.index : null
+    const customOffset = getStageTextLayoutOffset(showRef, slideOffset, slideIndex)
+    return ((customOffset ?? slideIndex) !== null && showRef ? showRef[(customOffset ?? slideIndex)!]?.id : "") || ""
 }
 
 // GET CORRECT INDEX OFFSET, EXCLUDING DISABLED SLIDES
