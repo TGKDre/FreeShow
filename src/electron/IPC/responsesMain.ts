@@ -18,6 +18,7 @@ import { SpeechToText } from "../ai/stt/SpeechToTextManager"
 import { getAudioMetadata } from "../audio/audio"
 import { openNowPlaying, setPlayingState, unsetPlayingAudio } from "../audio/nowPlaying"
 import { CaptureHelper } from "../capture/CaptureHelper"
+import { getS3PublicConfig, setS3Config } from "../cloud/S3SyncManager"
 import { canSync, getSyncTeams, hasTeamData, markAsNewSync, restoreCloudBackup, syncData } from "../cloud/syncManager"
 import { ChurchAppsChat } from "../contentProviders/churchApps/ChurchAppsChat"
 import { ContentProviderRegistry } from "../contentProviders/ContentProviderRegistry"
@@ -31,20 +32,21 @@ import { captureSlide, doesMediaExist, getThumbnail, getThumbnailFolderPath, pdf
 import { OutputHelper } from "../output/OutputHelper"
 import { pptToPdf } from "../output/ppt/pptToPdf"
 import { getPresentationApplications, presentationControl, startSlideshow } from "../output/ppt/presentation"
+import { setWebsiteCapture } from "../output/websiteCapture"
 import { closeServers, startServers, updateServerData } from "../servers"
 import { detectEncoders, setRtmpEncoderSetting } from "../streaming/encoderDetection"
 import { downloadFfmpeg, resolveFfmpegPath } from "../streaming/ffmpegManager"
 import { processAudioData, timecodeStart, timecodeStop, updateTimecodeValue } from "../timecode/timecode"
-import { apiReturnData, emitOSC, startWebSocketAndRest, stopApiListener } from "../utils/api"
+import { apiReturnData, emitChatMessage, emitChatResponse, emitOSC, startWebSocketAndRest, stopApiListener } from "../utils/api"
 import { closeMain } from "../utils/close"
 import { addToMediaFolder, bundleMediaFiles, createFolder, getDataFolderPath, getDataFolderRoot, getFileInfo, getMediaCodec, getMediaSyncFolderPath, getMediaTracks, getPaths, getSimularPaths, loadFile, loadShowsAsync, locateMediaFile, openInSystem, readExifData, readFile, readFolder, readFolderContent, selectFiles, selectFilesDialog, selectFolder, setMediaSyncFolderPath, writeFile } from "../utils/files"
 import { listGraphicsDevices } from "../utils/gpu"
 import { getMachineId } from "../utils/helpers"
+import { getHidDevices, hidAwaitInput, hidClose } from "../utils/hid"
 import { LyricSearch } from "../utils/LyricSearch"
 import { fetchSyncedLyrics } from "../utils/lrclib"
 import { listNotes, loadNote, saveNote, saveNotePage } from "../data/sermonNotes"
 import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi } from "../utils/midi"
-import { getHidDevices, hidAwaitInput, hidClose } from "../utils/hid"
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
 import { executeSpotifyCommand, getSpotifyState } from "../utils/spotify"
@@ -86,7 +88,7 @@ export const mainResponses: MainResponses = {
     [Main.FULLSCREEN]: () => getMainWindow()?.setFullScreen(!getMainWindow()?.isFullScreen()),
     [Main.SPELLCHECK]: (a) => correctSpelling(a),
     /// //////////////////////
-    [Main.GET_CONFIG_DATA]: (data) => config.get(data.key),
+    [Main.GET_CONFIG_DATA]: (data) => config.get(data.key) ?? "",
     [Main.SAVE]: (a) => save(a),
     [Main.BACKUPS]: () => getBackups(),
     [Main.DELETE_BACKUP]: (data) => deleteBackup(data),
@@ -133,6 +135,7 @@ export const mainResponses: MainResponses = {
     [Main.READ_EXIF]: (data) => readExifData(data),
     [Main.MEDIA_CODEC]: (data) => getMediaCodec(data),
     [Main.MEDIA_TRACKS]: (data) => getMediaTracks(data),
+    [Main.WEBSITE_CAPTURE]: (data) => setWebsiteCapture(data),
     [Main.DOWNLOAD_LESSONS_MEDIA]: (data) => downloadLessonsMedia(data),
     [Main.MEDIA_DOWNLOAD]: (data) => downloadMedia(data),
     [Main.MEDIA_IS_DOWNLOADED]: async (data) => await checkIfMediaDownloaded(data),
@@ -158,6 +161,9 @@ export const mainResponses: MainResponses = {
     [Main.WEBSOCKET_STOP]: () => stopApiListener(),
     [Main.API_TRIGGER]: (data) => apiReturnData(data),
     [Main.EMIT_OSC]: (data) => emitOSC(data),
+    // CHAT
+    [Main.CHAT_RESPONSE]: (data) => emitChatResponse(data),
+    [Main.CHAT_MESSAGE]: (data) => emitChatMessage(data),
     // MIDI
     [Main.GET_MIDI_OUTPUTS]: () => getMidiOutputs(),
     [Main.GET_MIDI_INPUTS]: () => getMidiInputs(),
@@ -202,6 +208,8 @@ export const mainResponses: MainResponses = {
     [Main.RESTORE_CLOUD_BACKUP]: (data) => restoreCloudBackup(data),
     [Main.GET_CONVERSATION_ID]: (data) => getConversationId(data.teamId),
     [Main.SEND_SOCKET_MESSAGE]: (data) => sendSocketMessage(data),
+    [Main.S3_SYNC_GET_CONFIG]: () => getS3PublicConfig(),
+    [Main.S3_SYNC_SET_CONFIG]: (data) => setS3Config(data),
     // Provider-based routing
     [Main.PROVIDER_LOAD_SERVICES]: async (data) => {
         if (data.cloudOnly) markAsNewSync()
@@ -279,7 +287,7 @@ export const mainResponses: MainResponses = {
     [Main.SET_RTMP_ENCODER]: (data) => {
         setRtmpEncoderSetting(data.outputId, data.encoder)
         // apply now rather than lying dormant until some unrelated capture event restarts the encode
-        CaptureHelper.Lifecycle.updateRtmpState()
+        CaptureHelper.Lifecycle.updateEncoderState()
     },
     [Main.FFMPEG_DOWNLOAD]: async () => {
         try {

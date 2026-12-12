@@ -57,6 +57,8 @@ export function addStageItem(itemType: string, options: any = {}, textValue = ""
             // explicit offset wins, so "Next Slide" can be added before "Current Slide"
             if (typeof options.slideOffset !== "number") item.slideOffset = slideTextItems.length
             item.style += "font-size: 800px;"
+        } else if (itemType === "chat") {
+            item.chat = { name: "Stage" }
         }
 
         a[stageId].items[itemId] = item

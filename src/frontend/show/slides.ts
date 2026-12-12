@@ -10,8 +10,8 @@ import { getLayoutRef } from "../components/helpers/show"
 import { _show } from "../components/helpers/shows"
 import { activeEdit, activeShow, refreshEditSlide, showsCache, slidesOptions } from "../stores"
 
-// only available with right click: "simple", "groups"
-const slidesViews = { grid: "list", list: "lyrics", lyrics: "grid", simple: "grid", groups: "grid" }
+// only available with right click: "simple", "groups", "grouped"
+const slidesViews = { grid: "list", list: "lyrics", lyrics: "grid", simple: "grid", groups: "grid", grouped: "grid" }
 export function changeSlidesView() {
     slidesOptions.set({ ...get(slidesOptions), mode: slidesViews[get(slidesOptions).mode] })
 }
@@ -1037,24 +1037,46 @@ export function findBestBreak(text: string, target: number, range: number) {
     return best
 }
 
-export const VIRTUAL_BREAK_CHAR = "[_VB]"
-export function createVirtualBreaks(lines: Line[], skip = false) {
-    if (!lines?.length) return []
+export function formatTextLines(lines: Line[], skipVirtualBreaks = false) {
+    lines = clone(lines || [])
 
-    const replaceWith = skip ? "" : "<br>"
+    const replaceWith = skipVirtualBreaks ? "" : "<br>"
     lines.forEach((line) => {
         if (!Array.isArray(line?.text)) return
+
+        // check that text has Capitalize value and virtual breaks are not skipped
+        const capitalizeLine = !skipVirtualBreaks && line.text.some((t) => /text-transform:\s*capitalize-line/i.test(t?.style || ""))
 
         line.text.forEach((text) => {
             if (typeof text !== "object" || text === null) return
             if (!text.value) text.value = ""
+
             text.value = replaceVirtualBreaks(text.value, replaceWith)
+            text.value = replaceShortHyphens(text.value)
+
+            // capitalize first letter in line that is split by <br> (or [_VB])
+            if (capitalizeLine) text.value = text.value.replace(/<br>(\s*)(\p{L})/gu, (_m, ws, ch) => `<br>${ws}${ch.toLocaleUpperCase()}`)
         })
     })
 
     return lines
 }
+
+export const VIRTUAL_BREAK_CHAR = "[_VB]"
 export function replaceVirtualBreaks(line: string, replaceWith = "<br>") {
     // replace & remove spaces
     return line.replaceAll(VIRTUAL_BREAK_CHAR, replaceWith).replace(/\s*<br>\s*/g, "<br>")
+}
+
+// replaces hyphens with 1-3 letter prefixes/suffixes with non-breaking hyphens
+// ignores punctuation, numbers, and standalone hyphens
+const HYPHENATED_WORD_REGEX = /[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+/gu
+function replaceShortHyphens(text: string) {
+    if (!text?.includes("-")) return text
+
+    return text.replace(HYPHENATED_WORD_REGEX, (word) => {
+        if (/\d/.test(word)) return word
+        const parts = word.split("-")
+        return parts.map((part, i) => (i && (parts[i - 1].length <= 3 || part.length <= 3) ? "\u2011" : i ? "-" : "") + part).join("")
+    })
 }

@@ -5,7 +5,7 @@
     import { findGroupRendererId, getMirrorVideo, MirrorCloneDrawer, MirrorRegistration, mirrorRegistryTick, mirrorVideoKey } from "./video/mirrorVideoRegistry"
     import { enableSubtitle, encodeFilePath, isVideoSupported } from "../helpers/media"
     import { SoftLoopSync } from "./video/softLoop"
-    import { clampPlaybackRate, syncVideoToAudio, videoSync } from "./video/videoSync"
+    import { clampPlaybackRate, clearVideoSyncState, syncVideoToAudio, videoSync } from "./video/videoSync"
 
     export let outputId: string
     export let path: string
@@ -55,6 +55,9 @@
     function subscribeSync(targetPath: string, outputId: string, pauseCenter: boolean) {
         unsubscribeSync?.()
         unsubscribeSync = null
+        clearVideoSyncState(video)
+        clearVideoSyncState(blurVideo)
+        clearVideoSyncState(softLoopVideo)
         if (!pauseCenter && targetPath && outputId) {
             let lastSyncedTime: number | null = null
             unsubscribeSync = videoSync(targetPath, outputId, (data) => {
@@ -148,7 +151,7 @@
         if (!pingbackUrl) return
 
         console.log(`[Provider] Sending pingback after 30s playback:`, { url: pingbackUrl, method: "GET", path: path })
-        fetch(pingbackUrl, { method: "GET", mode: "no-cors" })
+        fetch(pingbackUrl, { method: "GET", mode: "no-cors", signal: AbortSignal.timeout(10_000) })
             .then(() => console.log(`[Provider] Pingback sent successfully to: ${pingbackUrl}`))
             .catch((error) => {
                 console.error(`[Provider] Pingback failed:`, error)
@@ -161,6 +164,7 @@
 
         const cleanupVideo = (el: HTMLVideoElement | null | undefined) => {
             if (!el) return
+            clearVideoSyncState(el)
             try {
                 el.pause()
                 el.removeAttribute("src")
@@ -220,7 +224,7 @@
         }, 20)
     }
 
-    $: mediaStyleString = `width: 100%;height: 100%;object-fit: ${mediaStyle.fit === "blur" ? "contain" : mediaStyle.fit || "contain"};filter: ${mediaStyle.filter || ""};transform: scale(${mediaStyle.flipped ? "-1" : "1"}, ${mediaStyle.flippedY ? "-1" : "1"});mix-blend-mode: ${mediaStyle.blend || "normal"};`
+    $: mediaStyleString = `width: 100%;height: 100%;object-fit: ${mediaStyle.fit === "blur" ? "contain" : mediaStyle.fit || "contain"};object-position: ${mediaStyle.fit === "cover" ? mediaStyle.fitOptions?.fitPosition || "center" : "center"};filter: ${mediaStyle.filter || ""};transform: scale(${mediaStyle.flipped ? "-1" : "1"}, ${mediaStyle.flippedY ? "-1" : "1"});mix-blend-mode: ${mediaStyle.blend || "normal"};`
     $: mediaStyleBlurString = `position: absolute;filter: ${mediaStyle.filter || ""} blur(${mediaStyle.fitOptions?.blurAmount ?? 6}px) opacity(${mediaStyle.fitOptions?.blurOpacity || 0.3});object-fit: cover;width: 100%;height: 100%;transform: scale(${mediaStyle.flipped ? "-1" : "1"}, ${mediaStyle.flippedY ? "-1" : "1"});`
 
     let blurVideo: HTMLVideoElement | null = null
@@ -262,7 +266,7 @@
         {/if}
         <video class="media" style={mediaStyleString} bind:this={video} on:loadedmetadata={loaded} on:playing={playing} on:error bind:currentTime={videoTime} muted src={encodeFilePath(path)} loop={videoData.loop}>
             {#each tracks as track}
-                <track label={track.name} srclang={track.lang} kind="subtitles" src="data:text/vtt;charset=utf-8,{encodeURI(track.vtt)}" />
+                <track label={track.name} srclang={track.lang} kind="subtitles" src="data:text/vtt;charset=utf-8,{encodeURIComponent(track.vtt)}" />
             {/each}
         </video>
         {#if softLoopValue > 0 && videoData.loop}

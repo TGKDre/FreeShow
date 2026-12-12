@@ -1,9 +1,11 @@
 import { get } from "svelte/store"
 import { uid } from "uid"
 import { REMOTE } from "../../../types/Channels"
+import type { DrawerTabIds } from "../../../types/Tabs"
 import { ShowObj } from "../../classes/Show"
 import { actions, activeDrawerTab, activeEdit, activeProject, activeRename, activeShow, activeStage, activeTagFilter, audioPlaylists, currentOutputSettings, dictionary, drawerTabsData, editingProjectTemplate, effects, events, focusMode, folders, globalTags, groups, interactions, notFound, openedFolders, overlays, playerVideos, profiles, projects, projectTemplates, projectView, scenes, shows, showsCache, special, stageShows, styles, theme, themes } from "../../stores"
 import { translateText } from "../../utils/language"
+import { preserveProviderPlaceholders } from "../../utils/providerItemLinks"
 import { updateThemeValues } from "../../utils/updateSettings"
 import { EMPTY_CATEGORY, EMPTY_EFFECT, EMPTY_EVENT, EMPTY_LAYOUT, EMPTY_PLAYER_VIDEO, EMPTY_PROJECT, EMPTY_PROJECT_FOLDER, EMPTY_SCENE, EMPTY_SECTION, EMPTY_SLIDE, EMPTY_STAGE, EMPTY_TAG } from "../../values/empty"
 import { getWeekNumber } from "../drawer/calendar/calendar"
@@ -16,7 +18,7 @@ import { checkName } from "./show"
 import { _show } from "./shows"
 import { addZero, getMonthName, getWeekday } from "./time"
 
-const getDefaultCategoryUpdater = (tabId: string) => ({
+const getDefaultCategoryUpdater = (tabId: DrawerTabIds) => ({
     empty: { ...EMPTY_CATEGORY, icon: tabId === "shows" ? "song" : null },
     select: (id: string) => {
         setDrawerTabData(tabId, id)
@@ -199,7 +201,14 @@ export const _updaters = {
         timestamp: true
     },
 
-    project_key: { store: projects, timestamp: true },
+    project_key: {
+        store: projects,
+        timestamp: true,
+        select: (id: string, data: any) => {
+            // for provider project items only
+            preserveProviderPlaceholders(id, data)
+        }
+    },
     project_folder_key: { store: folders, timestamp: true },
 
     project_ref: { store: projects, timestamp: true },
@@ -381,7 +390,8 @@ export const _updaters = {
                 projects.update((p) => {
                     if (data.remember.index !== undefined && p[data.remember.project].shows.length > data.remember.index) {
                         if (data.remember.replacePlaceholder) {
-                            p[data.remember.project].shows[data.remember.index] = { id }
+                            const prev = p[data.remember.project].shows[data.remember.index]
+                            p[data.remember.project].shows[data.remember.index] = { id, ...(prev?.providerItemId ? { providerItemId: prev.providerItemId, providerHash: prev.providerHash } : {}) }
                             showRef.index = data.remember.index
                         } else {
                             p[data.remember.project].shows = addToPos(p[data.remember.project].shows, [{ id }], data.remember.index)
@@ -760,9 +770,9 @@ function clearOverlayOutput(slideId: string) {
     }
 }
 
-export function setDrawerTabData(tabId, data) {
+export function setDrawerTabData(tabId: DrawerTabIds, data: string | null) {
     drawerTabsData.update((a) => {
-        if (!a[tabId]) a[tabId] = { enabled: true, activeSubTab: "" }
+        if (!a[tabId]) a[tabId] = { enabled: true, activeSubTab: null }
         a[tabId].activeSubTab = data
 
         return a

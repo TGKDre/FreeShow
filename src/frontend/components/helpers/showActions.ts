@@ -28,6 +28,7 @@ import {
     activeInteractions,
     activePage,
     activeProject,
+    activeRecording,
     activeShow,
     allOutputs,
     audioChannelsData,
@@ -55,6 +56,7 @@ import {
     slideTimers,
     special,
     stageShows,
+    streamStats,
     styles,
     templates,
     timers,
@@ -334,15 +336,12 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
     // get output slide
     const outputIds = specificOutputId ? (resolveOutputId(specificOutputId) ? [resolveOutputId(specificOutputId)!] : [specificOutputId]) : resolvedBindings.length ? resolvedBindings : getActiveOutputs(get(outputs), true, false, true)
 
-    // WIP custom next slide timer duration (has to be changed on slide click & in preview as well)
-    // let outputWithLine = outputIds.find((id: string) => get(outputs)[id].out?.slide?.line !== undefined)
-    // let outSlide = get(outputs)[outputWithLine]?.out?.slide || {}
-    // let showSlide = outSlide.index !== undefined ? _show(outSlide.id).slides([layout[index].id]).get()[0] : null
-    // let slideLines = showSlide ? getItemWithMostLines(showSlide) : null
-    // let outputWithLines = getOutputWithLines() || 0
-    // let maxLines = slideLines && outSlide.index !== null ? (outputWithLines >= slideLines ? 0 : Math.ceil(slideLines / outputWithLines)) : 0
-    const duration = data.nextTimer
-    // if (maxLines) duration /= maxLines
+    // divide next slide timer by number of line splits so total slide duration stays equal to nextTimer
+    const amountOfLinesToShow = getFewestOutputLines()
+    const showSlide = data.nextTimer && amountOfLinesToShow ? _show(showId).slides([layout[index].id]).get()?.[0] : null
+    const slideLines = showSlide ? getItemWithMostLines(showSlide) : 0
+    const maxSplits = amountOfLinesToShow && slideLines > amountOfLinesToShow ? Math.ceil(slideLines / amountOfLinesToShow) : 1
+    const duration = (data.nextTimer || 0) / maxSplits
 
     // find any selected output with no lines
     const outputAtLine = outputIds.find((id: string) => get(outputs)[id]?.out?.slide?.line)
@@ -408,7 +407,7 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
                 const muted = bg.muted !== false
 
                 // player videos on a slide are treated as background, so we don't clear slide layers
-                const ignoreLayer = type === "player" ? false : bg.videoType ? bg.videoType === "foreground" : mediaStyle.videoType === "foreground"
+                const isStandalone = type === "player" ? false : bg.videoType ? bg.videoType === "foreground" : mediaStyle.videoType === "foreground"
 
                 const bgData = {
                     name,
@@ -419,7 +418,7 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
                     loop,
                     muted,
                     ...mediaStyle,
-                    ignoreLayer,
+                    isStandalone,
                     bindings
                 }
 
@@ -500,10 +499,8 @@ export function updateOut(showId: string, index: number, layout: LayoutRef[], ex
     } else playOutputStyleTemplateActions(outputIds)
 
     function nextSlideTimers(outputId) {
-        // clear any active slide timers
-        Object.keys(get(slideTimers)).forEach((id) => {
-            if (outputIds.includes(id)) get(slideTimers)[id].timer?.clear()
-        })
+        // clear any active slide timer for this output
+        get(slideTimers)[outputId]?.timer?.clear()
 
         if ((duration || 0) > 0) {
             // outTransition.set({ duration })
@@ -554,10 +551,6 @@ function playOutputStyleTemplateActions(outputIds: string[]) {
     })
 }
 
-export function startShowSync(showId: string) {
-    startShow(showId)
-}
-
 export async function startShow(showId: string) {
     if (!showId) return
 
@@ -572,6 +565,10 @@ export async function startShow(showId: string) {
     let index = 0
     while (slideRef[index] && slideRef[index]?.data?.disabled) index++
     if (!slideRef[index]) return
+
+    // don't start if already started
+    const outSlide = getFirstActiveOutput()?.out?.slide
+    if (outSlide?.id === showId && outSlide?.layout === activeLayout && outSlide?.index === index) return
 
     const slideData = slideRef[index]?.data
     checkActionTrigger(slideData, index)
@@ -640,12 +637,17 @@ function playGroup(globalGroupIds: string[], { showRef, outSlide, currentShowId 
     const index = targetIndex ?? fallbackIndex ?? firstMatchingGroup
     if (index === undefined) return
 
+    const activeLayout = _show(currentShowId).get("settings.activeLayout")
+
+    // don't output if already outputted
+    if (outSlide?.id === currentShowId && outSlide?.layout === activeLayout && outSlide?.index === index) return
+
     // WIP duplicate of "slideClick" in Slides.svelte
     const data = showRef[index]?.data
     checkActionTrigger(data, index)
     // allow custom actions to trigger first
     setTimeout(() => {
-        setOutput("slide", { id: currentShowId, layout: _show(currentShowId).get("settings.activeLayout"), index, line: 0 })
+        setOutput("slide", { id: currentShowId, layout: activeLayout, index, line: 0 })
         updateOut(currentShowId, index, showRef, extra, "")
     })
 
@@ -755,7 +757,7 @@ export function sendMidi(data: any) {
 
 // DYNAMIC VALUES
 
-const commonOnly = ["time_str", "project_section_notes", "project_section_time", "project_item_number", "project_items_count", "show_name_next", "show_text_full", "slide_group_text", "slide_text_", "layout_notes", "slide_group_upcoming", "slide_notes_next", "exif_", "audio_subtitle", "audio_genre", "audio_year", "audio_volume"]
+const commonOnly = ["time_str", "project_section_notes", "project_section_time", "project_item_number", "project_items_count", "show_name_next", "show_text_full", "slide_group_text", "slide_text_", "layout_notes", "slide_group_upcoming", "slide_notes_next", "exif_", "audio_subtitle", "audio_genre", "audio_year", "audio_volume", "stream_"]
 const deprecatedDynamicValues = ["show_name_next", "project_section_next", "project_section_time_next", "slide_group_next", "slide_group_next_color", "slide_notes_next", "slide_text_previous", "slide_text_current", "slide_text_next"]
 
 function insertOffsetVariants(idList: string[]): string[] {
@@ -789,6 +791,7 @@ export function getDynamicIds(noVariables = false, mode: null | "scripture" | "d
                 timersList.push(`timer_s_${getVariableNameId(name)}`)
                 timersList.push(`timer_mp_${getVariableNameId(name)}`)
                 timersList.push(`timer_sp_${getVariableNameId(name)}`)
+                timersList.push(`timer_seconds_${getVariableNameId(name)}`)
             }
         })
 
@@ -853,8 +856,12 @@ export function getVariableValue(dynamicId: string, ref: any = null): string | s
             }
         }
         if (!variable && nameId.includes("__")) {
-            const textSetId = nameId.slice(0, nameId.indexOf("__")).replace(/#\d+/, "")
-            variable = Object.values(get(variables)).find((a) => getVariableNameId(a.name) === textSetId)
+            const rawTextSetId = nameId.slice(0, nameId.indexOf("__"))
+            variable = Object.values(get(variables)).find((a) => getVariableNameId(a.name) === rawTextSetId)
+            if (!variable) {
+                const textSetId = rawTextSetId.replace(/#\d+/, "")
+                variable = Object.values(get(variables)).find((a) => getVariableNameId(a.name) === textSetId)
+            }
         }
         if (!variable) return ""
 
@@ -958,8 +965,9 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
     const processed = new Set<string>()
 
     for (const token of matches) {
-        // Parse dynamicId by ignoring optional offset ([+-]\d+), index (#\d+), or fallbacks (|/?) before the closing brace
-        const dynamicId = token.slice(1, -1).match(/^([^#|?]+?)(?:[+-]\d+)?(?:#\d+)?(?:[|?].*)?$/)?.[1] || ""
+        // Parse dynamicId by checking full ID first (supports # in variable names), then ignoring optional offset ([+-]\d+), index (#\d+), or fallbacks (|/?)
+        const baseWithoutFallback = token.slice(1, -1).replace(/[|?].*$/, "")
+        const dynamicId = validIds.has(baseWithoutFallback) ? baseWithoutFallback : baseWithoutFallback.match(/^(.+?)(?:[+-]\d+)?(?:#\d+)?$/)?.[1] || ""
         if (!dynamicId || processed.has(dynamicId) || !validIds.has(dynamicId)) continue
         processed.add(dynamicId)
 
@@ -1001,20 +1009,26 @@ export function replaceDynamicValues(text: string, { showId, layoutId, slideInde
         }
 
         if (dynamicId.startsWith("timer_")) {
+            let totalSec = dynamicId.startsWith("timer_seconds_")
             let minP = dynamicId.startsWith("timer_mp_")
             let secP = dynamicId.startsWith("timer_sp_")
             let min = !minP && dynamicId.startsWith("timer_m_")
-            let sec = !secP && dynamicId.startsWith("timer_s_")
+            let sec = !secP && !totalSec && dynamicId.startsWith("timer_s_")
 
-            const nameId = dynamicId.slice(min || sec ? 8 : minP || secP ? 9 : 6)
+            const nameId = dynamicId.slice(totalSec ? 14 : min || sec ? 8 : minP || secP ? 9 : 6)
             const timer = keysToID(get(timers)).find((a) => getVariableNameId(a.name) === nameId)
-            if (!timer) return minP || secP ? "00" : min || sec ? "0" : "00:00"
+            if (!timer) return minP || secP ? "00" : min || sec || totalSec ? "0" : "00:00"
 
             const today = new Date()
             const currentTime = Math.floor(getCurrentTimerValue(timer, { id: timer.id }, today))
 
             const overflow = !!timer.overflow
             const isOverflowing = getTimerOverflow()
+
+            if (totalSec) {
+                if (isOverflowing) return `-${Math.abs(currentTime)}`
+                return currentTime.toString()
+            }
 
             if ((min || sec || minP || secP) && isOverflowing) {
                 if (min || minP || !overflow) return minP || secP ? "00" : "0"
@@ -1242,49 +1256,53 @@ const dynamicValues = {
 
     slide_number: ({ slideIndex }) => (Number(slideIndex ?? -1) + 1).toString(),
     slide_group: ({ show, ref, slideIndex, outSlide, offset }) => {
-        const idx = slideIndex + offset
-        const parentIndex = ref[idx]?.parent?.layoutIndex ?? idx
-        const group = show?.slides?.[ref[parentIndex]?.id]?.group || ""
-        return getGroupName({ show, showId: outSlide?.id }, ref[parentIndex]?.id, group, parentIndex, false, false)
+        const parentRef = getRefSlide(ref, slideIndex, offset, true)
+        const group = show?.slides?.[parentRef?.id]?.group || ""
+        return getGroupName({ show, showId: outSlide?.id }, parentRef?.id, group, parentRef?.layoutIndex, false, false)
     },
     slide_group_color: ({ show, ref, slideIndex, offset }) => {
-        const idx = slideIndex + offset
-        const parentIndex = ref[idx]?.parent?.layoutIndex ?? idx
-        const groupColor = show?.slides?.[ref[parentIndex]?.id]?.color || ""
+        const parentRef = getRefSlide(ref, slideIndex, offset, true)
+        const groupColor = show?.slides?.[parentRef?.id]?.color || ""
         return groupColor
     },
     slide_group_next: ({ show, ref, slideIndex, outSlide }) => {
-        const parentIndex = ref[slideIndex + 1]?.parent?.layoutIndex ?? slideIndex + 1
-        const group = show?.slides?.[ref[parentIndex]?.id]?.group || ""
-        return getGroupName({ show, showId: outSlide?.id }, ref[parentIndex]?.id, group, parentIndex, false, false)
+        const parentRef = getRefSlide(ref, slideIndex, 1, true)
+        const group = show?.slides?.[parentRef?.id]?.group || ""
+        return getGroupName({ show, showId: outSlide?.id }, parentRef?.id, group, parentRef?.layoutIndex, false, false)
     }, // DEPRECATED
     slide_group_next_color: ({ show, ref, slideIndex }) => {
-        const parentIndex = ref[slideIndex + 1]?.parent?.layoutIndex ?? slideIndex + 1
-        const groupColor = show?.slides?.[ref[parentIndex]?.id]?.color || ""
+        const parentRef = getRefSlide(ref, slideIndex, 1, true)
+        const groupColor = show?.slides?.[parentRef?.id]?.color || ""
         return groupColor
     }, // DEPRECATED
     slide_group_upcoming: ({ show, ref, slideIndex, outSlide }) => {
         if (slideIndex < 0) return ""
-        let nextParentIndex = slideIndex + 1
-        while (ref[nextParentIndex]?.type !== "parent" && nextParentIndex < ref.length) nextParentIndex++
-        const group = show?.slides?.[ref[nextParentIndex]?.id]?.group || ""
-        return getGroupName({ show, showId: outSlide?.id }, ref[nextParentIndex]?.id, group, nextParentIndex, false, false)
+        let nextGroupIndex = slideIndex + 1
+        while ((ref[nextGroupIndex]?.type !== "parent" || isGroupSlidesDisabled(ref, nextGroupIndex)) && nextGroupIndex < ref.length) nextGroupIndex++
+        const group = show?.slides?.[ref[nextGroupIndex]?.id]?.group || ""
+        return getGroupName({ show, showId: outSlide?.id }, ref[nextGroupIndex]?.id, group, ref[nextGroupIndex]?.layoutIndex, false, false)
     },
     slide_group_upcoming_color: ({ show, ref, slideIndex }) => {
         if (slideIndex < 0) return ""
-        let nextParentIndex = slideIndex + 1
-        while (ref[nextParentIndex]?.type !== "parent" && nextParentIndex < ref.length) nextParentIndex++
-        const groupColor = show?.slides?.[ref[nextParentIndex]?.id]?.color || ""
+        let nextGroupIndex = slideIndex + 1
+        while ((ref[nextGroupIndex]?.type !== "parent" || isGroupSlidesDisabled(ref, nextGroupIndex)) && nextGroupIndex < ref.length) nextGroupIndex++
+        const groupColor = show?.slides?.[ref[nextGroupIndex]?.id]?.color || ""
         return groupColor
     },
-    slide_notes: ({ show, ref, slideIndex, offset }) => show?.slides?.[ref[slideIndex + offset]?.id]?.notes || "",
-    slide_notes_next: ({ show, ref, slideIndex }) => show?.slides?.[ref[slideIndex + 1]?.id]?.notes || "", // DEPRECATED
+    slide_notes: ({ show, ref, slideIndex, offset }) => {
+        const slideRef = getRefSlide(ref, slideIndex, offset)
+        return show?.slides?.[slideRef?.id]?.notes || ""
+    },
+    slide_notes_next: ({ show, ref, slideIndex }) => {
+        const nextSlideRef = getRefSlide(ref, slideIndex, 1)
+        return show?.slides?.[nextSlideRef?.id]?.notes || ""
+    }, // DEPRECATED
 
     // text
-    slide_text: ({ show, ref, slideIndex, outSlide, offset }) => getSlideText({ outSlide, show, ref }, slideIndex + offset),
-    slide_text_previous: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref }, slideIndex - 1), // DEPRECATED
-    slide_text_current: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref }, slideIndex), // DEPRECATED
-    slide_text_next: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref }, slideIndex + 1), // DEPRECATED
+    slide_text: ({ show, ref, slideIndex, outSlide, offset }) => getSlideText({ outSlide, show, ref, slideIndex }, offset),
+    slide_text_previous: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref, slideIndex }, -1), // DEPRECATED
+    slide_text_current: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref, slideIndex }, 0), // DEPRECATED
+    slide_text_next: ({ show, ref, slideIndex, outSlide }) => getSlideText({ outSlide, show, ref, slideIndex }, 1), // DEPRECATED
     slide_group_text: ({ show, ref, slideIndex, outSlide, offset }) => getGroupText({ outSlide, show, ref, slideIndex }, offset),
     show_text_full: ({ show, ref }) => ref.map((a) => getTextLines(show?.slides?.[a.id]).join("<br>")).join("<br><br>"),
 
@@ -1325,6 +1343,13 @@ const dynamicValues = {
     audio_countdown: ({ audioTime, audioDuration }) => joinTime(secondsToTime(audioDuration > 0 ? audioDuration - Math.floor(audioTime) : 0)),
     audio_duration: ({ audioDuration }) => joinTime(secondsToTime(audioDuration)),
     audio_volume: () => Math.round((get(audioChannelsData).main?.volume ?? 1) * 100),
+
+    // streaming
+    stream_status: () => (getFirstStreamedOutput() ? "Live" : ""),
+    stream_duration: () => getStreamDuration(),
+    stream_fps: () => String(get(streamStats)[getFirstStreamedOutput()?.id || ""]?.fps ?? ""),
+    stream_bitrate: () => String(get(streamStats)[getFirstStreamedOutput()?.id || ""]?.bitrate ?? ""),
+    stream_recording_duration: () => getRecordingDuration(),
 
     // interaction
     interaction_players: ({ show }) => getInteractionPlayers(show),
@@ -1372,21 +1397,42 @@ function getOffsetDate(offset = 0, unit: "date" | "month" | "year" | "hours" | "
     return d
 }
 
+function getRefSlide(ref: any[], index: number, offset: number, parent: boolean = false) {
+    let idx = index + offset
+    while (offset !== 0 && idx >= 0 && idx < ref.length && ref[idx] && ref[idx].data?.disabled) {
+        idx += offset
+    }
+    if (parent) idx = ref[idx]?.parent?.layoutIndex ?? idx
+    return ref[idx] || null
+}
+
+function isGroupSlidesDisabled(ref: any[], index: number) {
+    const slideRef = ref[index]
+    const groupSlideCount = 1 + (slideRef?.children?.length || 0)
+    return Array(groupSlideCount)
+        .fill(null)
+        .every((_, i) => ref?.[index + i]?.data?.disabled)
+}
+
 export function getGroupText({ outSlide, show, ref, slideIndex }, groupOffset: number = 0) {
     if (!show) return ""
 
     // fallback to current slide text if scripture
-    if (outSlide?.id === "temp") return getSlideText({ outSlide, show, ref }, slideIndex + groupOffset)
+    if (outSlide?.id === "temp") return getSlideText({ outSlide, show, ref, slideIndex }, groupOffset)
 
     const outIndex = outSlide?.index ?? slideIndex
+    const parentIndex = ref?.[outIndex]?.parent?.layoutIndex ?? outIndex
 
-    const activeLayout = outSlide?.layout ?? show.settings?.activeLayout
-    const index = ref?.[outIndex]?.parent?.index ?? ref?.[outIndex]?.index
-    const layout = show.layouts[activeLayout]?.slides?.[index + groupOffset]
-    const currentSlideId = layout?.id
+    // remove all children slides, and any disabled groups (except for the outputted one)
+    ref = clone(ref).filter((a, i) => (i === parentIndex ? true : a.type === "parent" ? !isGroupSlidesDisabled(ref, i) : false))
 
-    const slideData = show.slides[currentSlideId]
-    const groupSlides = [currentSlideId, ...(slideData?.children || [])]
+    const newParentIndex = ref.findIndex((a) => a.layoutIndex === parentIndex)
+    const newLayoutRef = ref?.[newParentIndex + groupOffset]
+    const newSlideId = newLayoutRef?.id
+    if (!newSlideId) return ""
+
+    const slideData = show.slides[newSlideId]
+    const groupSlides = [newSlideId, ...(slideData?.children || [])]
 
     let slidesText: string[] = []
     groupSlides.forEach((slideId) => {
@@ -1410,14 +1456,15 @@ export function getGroupText({ outSlide, show, ref, slideIndex }, groupOffset: n
     return mergedText
 }
 
-function getSlideText({ outSlide, show, ref }, slideIndex: number = 0) {
+function getSlideText({ outSlide, show, ref, slideIndex }, offset: number = 0) {
     let slideItemLines: string[] = []
     if (outSlide?.id === "temp") {
         if (slideIndex < 0) slideItemLines = getTextLines({ items: outSlide?.previousSlides?.[0] }, true)
         else if (slideIndex > 0) slideItemLines = getTextLines({ items: outSlide?.nextSlides?.[0] }, true)
         else slideItemLines = getTextLines({ items: outSlide?.tempItems }, true)
     } else {
-        const slide = show?.slides?.[ref[slideIndex]?.id]
+        const slideRef = getRefSlide(ref, slideIndex, offset)
+        const slide = show?.slides?.[slideRef?.id]
         slideItemLines = getTextLines(slide, true)
     }
 
@@ -1530,6 +1577,28 @@ function getExif(path: string) {
     })
 
     return null
+}
+
+// STREAMING
+
+function getFirstStreamedOutput() {
+    const outputStores = isOutputWindow() ? get(allOutputs) : get(outputs)
+    return keysToID(outputStores).find((o) => (o.rtmp && o.rtmpData?.streaming) || (o.webrtc && o.webrtcData?.streaming)) || null
+}
+
+function getStreamDuration() {
+    const out = getFirstStreamedOutput()
+    return formatElapsed((out?.rtmp ? out.rtmpData?.startedAt : out?.webrtcData?.startedAt) || 0)
+}
+
+function getRecordingDuration() {
+    const rec = get(activeRecording)
+    const first: any = rec?.outputs ? Object.values(rec.outputs)[0] : null
+    return formatElapsed(first ? first.startedAt || rec?.startedAt || 0 : 0)
+}
+
+function formatElapsed(startedAt: number) {
+    return joinTime(secondsToTime(startedAt ? Math.max(0, Math.floor((Date.now() - startedAt) / 1000)) : 0))
 }
 
 // AUDIO METADATA

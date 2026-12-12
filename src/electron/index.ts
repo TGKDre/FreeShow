@@ -5,7 +5,6 @@ import type { Rectangle } from "electron"
 import { BrowserWindow, Menu, app, ipcMain, powerSaveBlocker, protocol, screen } from "electron"
 import { AUDIO, BLACKMAGIC, CLOUD, EXPORT, MAIN, NDI, OMT, OUTPUT, STARTUP } from "../types/Channels"
 import { Main } from "../types/IPC/Main"
-import { ToMain } from "../types/IPC/ToMain"
 import type { Dictionary } from "../types/Settings"
 import { receiveAudio } from "./audio/receiveAudio"
 import { receiveBM } from "./blackmagic/bmdTalk"
@@ -14,13 +13,12 @@ import { preloadBundledBibles } from "./data/preloadBibles"
 import { startExport } from "./data/export"
 import { cleanupProtectedCache, registerProtectedProtocol } from "./data/protected"
 import { config, setupStores } from "./data/store"
-import { receiveMain, sendMain, sendToMain } from "./IPC/main"
+import { receiveMain, sendMain } from "./IPC/main"
 import { autoErrorReport } from "./IPC/responsesMain"
 import { receiveNDI } from "./ndi/talk"
 import { receiveOMT } from "./omt/talk"
-import { OutputHelper } from "./output/OutputHelper"
 import { RenderGroups } from "./output/helpers/RenderGroups"
-import { RtmpBridge } from "./streaming/RtmpBridge"
+import { OutputHelper } from "./output/OutputHelper"
 import { callClose, exitApp, saveAndClose } from "./utils/close"
 import { applyCommandLineSwitches } from "./utils/commandLineSwitches"
 import { applyGraphicsDeviceSelection, scheduleGpuHealthCheck } from "./utils/gpu"
@@ -50,6 +48,10 @@ export const isWindows: boolean = process.platform === "win32"
 export const isMac: boolean = process.platform === "darwin"
 export const isLinux: boolean = process.platform === "linux"
 
+// graphics device selection (Settings > Other): must run before "ready" and before
+// applyCommandLineSwitches() so Linux VA-API switches know whether --render-node-override is active
+applyGraphicsDeviceSelection()
+
 // Chromium command-line switches must precede app "ready" (they configure the GPU process launch)
 applyCommandLineSwitches()
 
@@ -59,10 +61,6 @@ for (const stream of [process.stdout, process.stderr]) {
         if (err?.code !== "EPIPE") throw err
     })
 }
-
-// graphics device selection (Settings > Other): must run before "ready" (command-line switches
-// precede GPU process launch); a change requires a restart, like the hardware-acceleration toggle
-applyGraphicsDeviceSelection()
 
 let autoProfile = ""
 export function setAutoProfile(profile: string) {
@@ -153,9 +151,6 @@ async function startApp() {
     if (RECORD_STARTUP_TIME) console.time("Initial")
 
     setTimeout(createLoading)
-
-    RtmpBridge.setStatusListener((outputId, destinations) => sendToMain(ToMain.RTMP_STATUS, { outputId, destinations }))
-    RtmpBridge.setNoticeListener((message) => sendToMain(ToMain.ALERT, message))
 
     await setupStores()
 
@@ -315,6 +310,21 @@ function setMainListeners() {
 
     mainWindow.on("close", callClose)
     mainWindow.once("closed", exitApp)
+
+    // mainWindow.on("unresponsive", () => console.warn("[Main] Window became unresponsive"))
+    // mainWindow.on("responsive", () => console.info("[Main] Window became responsive again"))
+
+    let lastReload = 0
+    mainWindow.webContents.on("render-process-gone", (_event, details) => {
+        if (details.reason === "clean-exit" || !mainWindow || mainWindow.isDestroyed()) return
+        console.error(`[Main] Renderer gone (${details.reason}), reloading...`)
+
+        // there has to be minimum 60 seconds between reloads
+        if (Date.now() - lastReload < 60_000) return
+        lastReload = Date.now()
+
+        mainWindow.webContents.reload()
+    })
 
     mainWindow.webContents.on("context-menu", (_, a) => spellcheck(a))
 }
