@@ -8,6 +8,12 @@ on:
 permissions:
   contents: write
 
+# One release at a time. A new run cancels an older one instead of letting both
+# compile and burn runner minutes, which is what earned this fork a usage flag.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   publish_windows:
     name: "Publish Windows"
@@ -31,72 +37,4 @@ jobs:
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: npm run release
-
-  publish_linux:
-    name: "Publish Linux x64"
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
-
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Install libraries
-        run:
-          |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev uuid-dev libltc-dev libusb-1.0-0-dev libudev-dev libegl1-mesa-dev libgles2-mesa-dev --fix-missing
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build and release app
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run release
-
-  # This needs it's own build
-  # https://github.com/ChurchApps/FreeShow/issues/562
-  publish_linux_arm:
-    name: "Publish Linux arm64"
-    runs-on: ubuntu-24.04-arm
-
-    steps:
-      - name: Check out Git repository
-        uses: actions/checkout@v5
-
-      - name: Install Node.js and NPM
-        uses: actions/setup-node@v5
-        with:
-          node-version: 22
-
-      - name: Install libraries
-        run:
-          |
-          sudo apt-get update
-          sudo apt-get install -y libfontconfig1-dev uuid-dev libltc-dev libusb-1.0-0-dev libudev-dev libegl1-mesa-dev libgles2-mesa-dev --fix-missing
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install FPM
-        run:
-          |
-          sudo apt-get install ruby ruby-dev build-essential
-          sudo gem install --no-document fpm
-
-      # wait because this will only publish if the draft exists
-      - name: Sleep for 1.5 minute
-        run: sleep 90s
-        shell: bash
-
-      - name: Build and release app
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          USE_SYSTEM_FPM: true
         run: npm run release
