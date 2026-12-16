@@ -3,7 +3,7 @@
 // https://www.npmjs.com/package/electron-store
 
 import Store from "electron-store"
-import { mkdirSync, statSync } from "fs"
+import { mkdirSync, renameSync, statSync, writeFileSync } from "fs"
 import path from "path"
 import type { Event } from "../../types/Calendar"
 import type { History } from "../../types/History"
@@ -80,7 +80,7 @@ function checkStores(dataPath: string) {
         console.error("Failed to clean up stale temp files in: " + dataPath, err)
     }
 
-    Object.values(storeFilesData).forEach(({ fileName }) => {
+    Object.entries(storeFilesData).forEach(([key, { fileName }]) => {
         const filePath = path.join(dataPath, fileName + ".json")
         if (!doesPathExist(filePath)) return
 
@@ -96,14 +96,44 @@ function checkStores(dataPath: string) {
 
         const jsonData = readFile(filePath)
 
+        let parsed: unknown
         try {
-            JSON.parse(jsonData)
+            parsed = JSON.parse(jsonData)
         } catch (err) {
             console.error("Could not read the " + fileName + ".json settings file, probably wrong JSON format!", err)
-            // auto delete files that can't be parsed!
-            deleteFile(filePath)
+            // Preserve an unreadable file instead of deleting it, so nothing is
+            // lost when a store corrupts (borrowed from Churchfront's pattern).
+            preserveUnreadable(filePath, fileName + ".json")
+            return
+        }
+
+        // Keep a last-good copy of the core settings so a later corruption can
+        // be diffed or restored (Churchfront's config.last-good.json idea).
+        if (LAST_GOOD_STORES.has(key)) {
+            try {
+                writeFileSync(`${filePath}.last-good.json`, JSON.stringify(parsed))
+            } catch {
+                // a failed backup must never block startup
+            }
         }
     })
+}
+
+const LAST_GOOD_STORES = new Set(["SETTINGS", "SYNCED_SETTINGS"])
+
+// Rename an unreadable store file to a timestamped backup rather than deleting
+// it. Falls back to deleting only if the rename itself fails, so a bad file
+// still cannot stop the app from starting.
+function preserveUnreadable(filePath: string, label: string) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-")
+    const backup = `${filePath}.unreadable-${stamp}`
+    try {
+        renameSync(filePath, backup)
+        console.warn(`Preserved unreadable ${label} as ${path.basename(backup)}`)
+    } catch (err) {
+        console.error(`Could not preserve ${label}, deleting it instead:`, err)
+        deleteFile(filePath)
+    }
 }
 
 export const _store: { [key in keyof typeof storeFilesData]?: Store<any> } = {}
