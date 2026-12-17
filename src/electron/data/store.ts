@@ -52,6 +52,8 @@ export const storeFilesData = {
     ACCESS: { fileName: "ACCESS", portable: false, defaults: { contentProviders: {} as { [key in ContentProviderId]?: any }, secrets: {} as { [key: string]: any } } }
 }
 
+const LAST_GOOD_STORES = new Set(["SETTINGS", "SYNCED_SETTINGS"])
+
 export const appDataPath = path.dirname(config.path)
 checkStores(appDataPath)
 
@@ -118,8 +120,6 @@ function checkStores(dataPath: string) {
         }
     })
 }
-
-const LAST_GOOD_STORES = new Set(["SETTINGS", "SYNCED_SETTINGS"])
 
 // Rename an unreadable store file to a timestamped backup rather than deleting
 // it. Falls back to deleting only if the rename itself fails, so a bad file
