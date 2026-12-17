@@ -7,8 +7,29 @@ interface UpdateData {
     hasUpdate: boolean
 }
 
+// Grace City Presenter ships from our fork, not upstream, so the in-app "new update" notice must
+// watch TGKDre/FreeShow. Upstream's releases would otherwise look like an update forever.
+const RELEASES_REPO = "TGKDre/FreeShow"
+
+export function isNewerVersion(latest: string, current: string): boolean {
+    const split = (v: string) => {
+        const [core, suffix = ""] = v.replace(/^v/, "").split("-")
+        return { parts: core.split(".").map((n) => parseInt(n) || 0), suffix }
+    }
+    const a = split(latest)
+    const b = split(current)
+    for (let i = 0; i < 3; i++) {
+        const diff = (a.parts[i] || 0) - (b.parts[i] || 0)
+        if (diff !== 0) return diff > 0
+    }
+    if (a.suffix === b.suffix) return false
+    if (!a.suffix) return true
+    if (!b.suffix) return false
+    return a.suffix.localeCompare(b.suffix, undefined, { numeric: true }) > 0
+}
+
 export async function getUpdateData(currentVersion: string, includeBeta: boolean): Promise<UpdateData> {
-    const response = await fetch("https://api.github.com/repos/ChurchApps/freeshow/releases", { signal: AbortSignal.timeout(15_000) })
+    const response = await fetch(`https://api.github.com/repos/${RELEASES_REPO}/releases`, { signal: AbortSignal.timeout(15_000) })
     const data = await response.json()
 
     const latestAll = data.filter((a: any) => a.draft === false)[0]
@@ -22,7 +43,7 @@ export async function getUpdateData(currentVersion: string, includeBeta: boolean
     return {
         latestVersion,
         changelog,
-        hasUpdate: !!latestVersion && currentVersion !== latestVersion
+        hasUpdate: !!latestVersion && isNewerVersion(latestVersion, currentVersion)
     }
 }
 
