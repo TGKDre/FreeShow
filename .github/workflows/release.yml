@@ -31,6 +31,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Ensure the release exists
+        # electron-builder uploads the exe and the blockmap in parallel and both
+        # try to create the release when it is missing. One wins, the other gets
+        # 422 "Published releases must have a valid tag" and the run fails.
+        # Creating the published prerelease up front makes publish a plain upload.
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --prerelease --title "$TAG" --target "$GITHUB_SHA"
+          fi
+
       - name: Build and release app
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
