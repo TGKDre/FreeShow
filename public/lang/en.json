@@ -1944,6 +1944,18 @@
         "elapsed_time": "Elapsed Time",
         "target_time": "Target Time",
         "duration": "Duration",
-        "format": "Format"
+        "format": "Format",
+        "devices": "Devices",
+        "media": "Media",
+        "import": "Import",
+        "midi_devices": "MIDI Devices",
+        "midi_inputs": "MIDI Inputs",
+        "midi_outputs": "MIDI Outputs",
+        "midi_timecode": "MIDI Timecode",
+        "midi_actions": "MIDI Actions",
+        "no_midi_devices": "No MIDI devices found",
+        "no_midi_actions": "No MIDI actions configured",
+        "media_management": "Media Management",
+        "presentation_app": "Presentation App"
     }
 }
