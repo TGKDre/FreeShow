@@ -8,6 +8,7 @@
     // import { blur } from "svelte/transition"
     import type { StageItem } from "../../../../types/Stage"
     import { joinTimeBig } from "../../helpers/time"
+    import { formatTimerSeconds } from "../../drawer/timers/timerMath"
 
     export let item: null | Item | StageItem = null
     // export let timer: any = item?.timer
@@ -25,7 +26,7 @@
     let timeValue = "00:00"
     let currentTime: number
     // $: currentTime = getCurrentTime()
-    $: timeValue = joinTimeBig(typeof currentTime === "number" ? currentTime : 0, item?.timer?.showHours !== false, item?.timer?.padding !== false)
+    $: timeValue = timer?.format ? formatTimerSeconds(typeof currentTime === "number" ? currentTime : 0, timer.format) : joinTimeBig(typeof currentTime === "number" ? currentTime : 0, item?.timer?.showHours !== false, item?.timer?.padding !== false)
 
     let ms = 0
     // let msInterval: NodeJS.Timeout | null = null

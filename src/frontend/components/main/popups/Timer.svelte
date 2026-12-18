@@ -21,29 +21,85 @@
     let currentTimer = getSelected("timer", 0)
     let timer: Timer = {
         type: "counter",
+        timerType: "countdown",
+        format: "HH:MM:SS",
         name: "",
         start: 300,
+        duration: 300,
         end: 0,
         event: "",
-        time: "12:00"
+        time: "12:00",
+        targetTime: "12:00"
     }
     $: if (currentTimer?.id) {
         timer = getTimer(currentTimer)
+        if (!timer.timerType) {
+            if (timer.type === "counter") timer.timerType = (timer.start ?? 0) > (timer.end ?? 0) ? "countdown" : "elapsed"
+            else if (timer.type === "clock") timer.timerType = "countdownToTime"
+        }
+        if (timer.timerType === "countdown") {
+            if (timer.duration === undefined) timer.duration = timer.start ?? 300
+            if (timer.start === undefined) timer.start = timer.duration
+            timer.end = 0
+        } else if (timer.timerType === "elapsed") {
+            timer.start = 0
+            timer.end = 0
+        } else if (timer.timerType === "countdownToTime") {
+            if (!timer.targetTime) timer.targetTime = timer.time || "12:00"
+            if (!timer.time) timer.time = timer.targetTime
+        }
+        if (!timer.format) timer.format = "HH:MM:SS"
         deselect()
     }
 
     let chosenType = ""
     $: timerTypes = [
-        { id: "counter", name: translateText("timer.from_to"), translate: true, icon: "timer" },
-        { id: "clock", name: translateText("timer.to_time"), translate: true, icon: "clock" },
+        { id: "countdown", name: translateText("pp.countdown_timer"), translate: true, icon: "timer" },
+        { id: "countdownToTime", name: translateText("pp.countdown_to_time"), translate: true, icon: "clock" },
+        { id: "elapsed", name: translateText("pp.elapsed_time"), translate: true, icon: "timer" },
         { id: "event", name: translateText("timer.to_event"), translate: true, icon: "calendar" },
         // only show when connected to Planning Center
         ...($providerConnections.planningcenter ? [{ id: "pco_live", name: "PCO Live", icon: "list" }] : [])
     ]
+    $: timerTypeOptions = timerTypes.map((t) => ({ value: t.id, label: t.name }))
+    $: currentTypeKey = timer.timerType || timer.type
+    const formatOptions = [
+        { value: "HH:MM:SS", label: "HH:MM:SS" },
+        { value: "MM:SS", label: "MM:SS" },
+        { value: "HH:MM", label: "HH:MM" }
+    ]
+
+    function chooseType(id: string) {
+        chosenType = id
+        if (id === "countdown") {
+            timer.type = "counter"
+            timer.timerType = "countdown"
+            if (timer.start === undefined) timer.start = 300
+            timer.duration = timer.start
+            timer.end = 0
+        } else if (id === "countdownToTime") {
+            timer.type = "clock"
+            timer.timerType = "countdownToTime"
+            if (!timer.time) timer.time = "12:00"
+            timer.targetTime = timer.targetTime || timer.time
+        } else if (id === "elapsed") {
+            timer.type = "counter"
+            timer.timerType = "elapsed"
+            timer.start = 0
+            timer.end = 0
+            timer.overflow = true
+        } else if (id === "event") {
+            timer.type = "event"
+            timer.timerType = undefined
+        } else if (id === "pco_live") {
+            timer.type = "pco_live"
+            timer.timerType = undefined
+        }
+        if (!timer.format) timer.format = "HH:MM:SS"
+    }
 
     // counter
     $: fromTime = secondsToTime(timer.start === undefined ? 300 : timer.start)
-    $: toTime = secondsToTime(timer.end === undefined ? 0 : timer.end)
 
     // update today
     let today = new Date()
@@ -80,6 +136,12 @@
 
     function updateTime(e: any) {
         timer.time = e.target?.value
+        timer.targetTime = e.target?.value
+    }
+
+    function updateStart(value: number) {
+        timer.start = value
+        timer.duration = value
     }
 
     let eventTime: Date
@@ -158,13 +220,25 @@
 
         if (timer.id) newTimer.id = timer.id
         if (timer.tags) newTimer.tags = timer.tags
+        if (timer.timerType) {
+            newTimer.timerType = timer.timerType
+            newTimer.format = timer.format || "HH:MM:SS"
+        }
         if (timer.type === "event") newTimer.event = timer.event
-        else if (timer.type === "clock") newTimer.time = timer.time || "12:00"
-        else if (timer.type === "pco_live") {
+        else if (timer.type === "clock") {
+            newTimer.time = timer.time || "12:00"
+            newTimer.targetTime = timer.targetTime || newTimer.time
+        } else if (timer.type === "pco_live") {
             newTimer.pco = { serviceTypeId: timer.pco?.serviceTypeId || "", planId: timer.pco?.planId || "", countdownType: timer.pco?.countdownType || "end_on_time" }
+        } else if (timer.timerType === "elapsed") {
+            newTimer.start = 0
+            newTimer.end = 0
+            newTimer.overflow = true
         } else {
-            newTimer.start = timer.start === undefined ? 300 : Number(timer.start)
-            newTimer.end = timer.end === undefined ? 0 : Number(timer.end)
+            const duration = timer.timerType === "countdown" ? Number(timer.duration ?? timer.start ?? 300) : timer.start === undefined ? 300 : Number(timer.start)
+            if (timer.timerType === "countdown") newTimer.duration = duration
+            newTimer.start = duration
+            newTimer.end = timer.timerType === "countdown" ? 0 : timer.end === undefined ? 0 : Number(timer.end)
 
             if (timer.startDynamic) newTimer.startDynamic = timer.startDynamic
             if (timer.endDynamic) newTimer.endDynamic = timer.endDynamic
@@ -207,7 +281,6 @@
     let showMore = false
 
     $: dynamicStart = getTimerDynamicValue(timer.startDynamic)
-    $: dynamicEnd = getTimerDynamicValue(timer.endDynamic)
 
     // PCO Live
 
@@ -228,7 +301,7 @@
 </script>
 
 {#if (!currentTimer?.id || created) && !chosenType}
-    <MaterialMultiChoice options={timerTypes} on:click={(e) => (chosenType = timer.type = e.detail)} />
+    <MaterialMultiChoice options={timerTypes} on:click={(e) => chooseType(e.detail)} />
 {:else}
     {#if created}
         <MaterialButton class="popup-back" icon="back" iconSize={1.3} title="actions.back" on:click={() => (chosenType = "")} />
@@ -236,13 +309,19 @@
 
     <MaterialTextInput label="inputs.name" value={timer.name} on:change={changeName} autoselect={created} />
 
-    {#if timer.type === "counter"}
+    {#if currentTimer?.id && !created}
+        <div style="margin: 10px 0;">
+            <MaterialDropdown label="pp.timer_type" style="width: 100%;" options={timerTypeOptions} value={currentTypeKey} on:change={(e) => chooseType(e.detail)} />
+        </div>
+    {/if}
+
+    {#if timer.timerType === "countdown"}
         <MaterialButton class="popup-options {showMore ? 'active' : ''}" icon="options" iconSize={1.3} title={showMore ? "actions.close" : "create_show.more_options"} on:click={() => (showMore = !showMore)} white />
 
         <div style="display: flex;gap: 5px;margin: 20px 0;">
-            <div class="timerbox">
+            <div class="timerbox" style="width: 100%;">
                 <p class="part">
-                    <T id="timer.from" />
+                    <T id="pp.duration" />
 
                     {#if Number(fromTime.h) > 0 || Number(fromTime.d) > 0}
                         <span style="font-weight: normal;opacity: 0.6;font-size: 0.9em;">
@@ -256,9 +335,9 @@
                     {#if dynamicStart !== null}
                         <p style="font-size: 2.8em;font-weight: bold;">{dynamicStart}</p>
                     {:else}
-                        <MaterialNumberInput label="timer.minutes" value={timer.start === undefined ? 5 : getMinutes(timer.start)} padLength={2} max={MAX_MINUTES} on:change={(e) => (timer.start = getSeconds(timer.start || 0) + Number(e.detail) * 60)} />
+                        <MaterialNumberInput label="timer.minutes" value={timer.start === undefined ? 5 : getMinutes(timer.start)} padLength={2} max={MAX_MINUTES} on:change={(e) => updateStart(getSeconds(timer.start || 0) + Number(e.detail) * 60)} />
                         <span style="padding: 0 10px;font-size: 3em;font-weight: bold;line-height: 1.7;">:</span>
-                        <MaterialNumberInput label="timer.seconds" value={timer.start === undefined ? 0 : getSeconds(timer.start)} padLength={2} max={59} on:change={(e) => (timer.start = getMinutes(timer.start ?? 300) * 60 + Number(e.detail))} />
+                        <MaterialNumberInput label="timer.seconds" value={timer.start === undefined ? 0 : getSeconds(timer.start)} padLength={2} max={59} on:change={(e) => updateStart(getMinutes(timer.start ?? 300) * 60 + Number(e.detail))} />
                     {/if}
                 </div>
 
@@ -268,39 +347,11 @@
                     </div>
                 {/if}
             </div>
-            <div class="timerbox">
-                <p class="part">
-                    <T id="timer.to" />
-
-                    {#if Number(toTime.h) > 0 || Number(toTime.d) > 0}
-                        <span style="font-weight: normal;opacity: 0.6;font-size: 0.9em;">
-                            {#if Number(toTime.d)}{toTime.d},
-                            {/if}{#if Number(toTime.h)}{toTime.h}:{/if}{toTime.m}:{toTime.s}
-                        </span>
-                    {/if}
-                </p>
-
-                <div>
-                    {#if dynamicEnd !== null}
-                        <p style="font-size: 2.8em;font-weight: bold;">{dynamicEnd}</p>
-                    {:else}
-                        <MaterialNumberInput label="timer.minutes" value={timer.end === undefined ? 5 : getMinutes(timer.end)} padLength={2} max={MAX_MINUTES} on:change={(e) => (timer.end = getSeconds(timer.end || 0) + Number(e.detail) * 60)} />
-                        <span style="padding: 0 10px;font-size: 3em;font-weight: bold;line-height: 1.7;">:</span>
-                        <MaterialNumberInput label="timer.seconds" value={timer.end === undefined ? 0 : getSeconds(timer.end)} padLength={2} max={59} on:change={(e) => (timer.end = getMinutes(timer.end ?? 300) * 60 + Number(e.detail))} />
-                    {/if}
-                </div>
-
-                {#if showMore}
-                    <div style="padding-top: 0;">
-                        <MaterialTextInput label="actions.dynamic_value (s)" value={timer.endDynamic || ""} defaultValue="" style="flex: 1;" on:change={(e) => (timer.endDynamic = e.detail)} />
-                    </div>
-                {/if}
-            </div>
         </div>
-    {:else if timer.type === "clock"}
+    {:else if timer.timerType === "countdownToTime" || timer.type === "clock"}
         <div class="timerbox" style="width: 100%;margin: 20px 0;">
             <p class="part">
-                <T id="timer.clock" />
+                <T id="pp.target_time" />
 
                 {#if Number(timeCountdownTime.m) > 0 || Number(timeCountdownTime.s) > 0}
                     <span style="font-weight: normal;opacity: 0.6;font-size: 0.9em;">
@@ -311,8 +362,14 @@
             </p>
 
             <div>
-                <!-- <Date value={to} on:change={(e) => (to = e.detail)} />x -->
-                <input type="time" step="2" value={timer.time} on:change={updateTime} />
+                <input type="time" step="2" value={timer.targetTime || timer.time} on:change={updateTime} />
+            </div>
+        </div>
+    {:else if timer.timerType === "elapsed"}
+        <div class="timerbox" style="width: 100%;margin: 20px 0;">
+            <p class="part"><T id="pp.elapsed_time" /></p>
+            <div>
+                <p style="font-size: 1.4em;opacity: 0.7;margin: 0;"><T id="timer.elapsed_hint" /></p>
             </div>
         </div>
     {:else if timer.type === "event"}
@@ -351,6 +408,12 @@
                     <MaterialDropdown label="formats.project (Service)" style="width: 100%;" options={pcoPlanOptions} value={timer.pco?.planId && timer.pco?.serviceTypeId ? timer.pco.planId + "|" + timer.pco.serviceTypeId : "|"} on:change={updatePcoPlan} />
                 {/if}
             </div>
+        </div>
+    {/if}
+
+    {#if timer.timerType}
+        <div style="margin: 10px 0;">
+            <MaterialDropdown label="pp.format" style="width: 100%;" options={formatOptions} value={timer.format || "HH:MM:SS"} on:change={(e) => (timer.format = e.detail)} />
         </div>
     {/if}
 

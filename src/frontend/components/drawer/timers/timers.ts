@@ -8,6 +8,7 @@ import { showsCache } from "./../../../stores"
 import { customActionActivation } from "../../actions/actions"
 import { joinTimeBig } from "../../helpers/time"
 import { getDynamicValue } from "../../edit/scripts/itemHelpers"
+import { getPpTimerSeconds } from "./timerMath"
 
 const typeOrder = { counter: 1, clock: 2, event: 3, pco_live: 4 }
 export function getSortedTimers(updater = get(timers), options: { showHours?: boolean; firstActive?: boolean }) {
@@ -114,6 +115,14 @@ export function getCurrentTimerValue(timer: Timer, ref: any, today: Date, update
     let currentTime = 0
     if (!timer) return currentTime
 
+    // ProPresenter timer model (explicit timerType on the timer)
+    if (timer.timerType === "countdown" || timer.timerType === "countdownToTime" || timer.timerType === "elapsed") {
+        const activeTime = updater.filter((a) => a.id === ref.id)[0]?.currentTime
+        currentTime = getPpTimerSeconds(timer, today, typeof activeTime === "number" ? activeTime : null)
+        if (currentTime < 0 && !timer.overflow) currentTime = 0
+        return currentTime
+    }
+
     if (timer.type === "counter" || timer.type === "pco_live") {
         currentTime = updater.filter((a) => a.id === ref.id)[0]?.currentTime
         if (typeof currentTime !== "number") {
@@ -188,11 +197,15 @@ export function pauseAllTimers() {
 }
 
 export function playPauseGlobal(id: any, timer: any, forcePlay = false, pausedState: boolean | null = null) {
-    if (get(timers)[id]?.type !== "counter") return
+    const stored = get(timers)[id]
+    const runnable = stored?.type === "counter" || stored?.timerType === "countdown" || stored?.timerType === "elapsed" || timer?.timerType === "countdown" || timer?.timerType === "elapsed"
+    if (!runnable) return
     const index = get(activeTimers).findIndex((a) => a.id === id)
 
     activeTimers.update((a) => {
         let startTime = timer?.start || 0
+        if (timer.timerType === "countdown") startTime = timer.duration ?? timer.start ?? 0
+        else if (timer.timerType === "elapsed") startTime = 0
         if (timer.startDynamic !== undefined) startTime = getTimerDynamicValue(timer.startDynamic) ?? 0
 
         if (index < 0) a.push({ ...timer, id, currentTime: startTime, paused: pausedState === null ? false : pausedState })

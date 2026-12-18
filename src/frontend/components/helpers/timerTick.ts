@@ -77,6 +77,13 @@ function increment(timer: { id: string; start: number; end: number; [key: string
         return timer
     }
 
+    // ProPresenter elapsed timer: counts up from zero and never stops
+    if (timer.timerType === "elapsed") {
+        if (!timer.startTime) timer.startTime = Date.now() - (timer.currentTime || 0) * 1000
+        timer.currentTime = Math.floor((Date.now() - timer.startTime) / 1000) + 1
+        return timer
+    }
+
     const startTime = timer.startDynamic !== undefined ? (getTimerDynamicValue(timer.startDynamic) ?? 0) : timer.start || 0
     const endTime = timer.endDynamic !== undefined ? (getTimerDynamicValue(timer.endDynamic) ?? 0) : timer.end || 0
 

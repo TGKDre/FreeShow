@@ -1281,7 +1281,8 @@
         "mask": "Mask",
         "end_on_time": "End item on time",
         "full_length": "Full item length",
-        "end_service": "End service on time"
+        "end_service": "End service on time",
+        "elapsed_hint": "Counts up from zero when started."
     },
     "clock": {
         "type": "Type",
@@ -1927,13 +1928,18 @@
         "reset": "Reset",
         "allows_overrun": "Allows Overrun",
         "countdown_timer": "Countdown Timer",
-        "countdown_to_time": "Countdown to a time",
+        "countdown_to_time": "Countdown to a Time",
         "shape": "Shape",
         "add_to": "Add to",
         "arrangement": "Arrangement",
         "edit": "Edit",
         "show_in_library": "Show in Library",
         "export_bundle": "Export as Bundle...",
-        "export_images": "Export as Images..."
+        "export_images": "Export as Images...",
+        "timer_type": "Timer Type",
+        "elapsed_time": "Elapsed Time",
+        "target_time": "Target Time",
+        "duration": "Duration",
+        "format": "Format"
     }
 }
