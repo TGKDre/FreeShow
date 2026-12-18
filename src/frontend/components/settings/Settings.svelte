@@ -9,6 +9,9 @@
     import AudioGeneral from "./tabs/AudioGeneral.svelte"
     import AudioRouting from "./tabs/AudioRouting.svelte"
     import Connection from "./tabs/Connection.svelte"
+    import Devices from "./tabs/Devices.svelte"
+    import Import from "./tabs/Import.svelte"
+    import Media from "./tabs/Media.svelte"
     import Integrations from "./tabs/Integrations.svelte"
     import Files from "./tabs/Files.svelte"
     import FilesButtons from "./tabs/FilesButtons.svelte"
@@ -98,6 +101,12 @@
             {/if}
         {:else if tabId === "connection"}
             <Connection />
+        {:else if tabId === "devices"}
+            <Devices />
+        {:else if tabId === "media"}
+            <Media />
+        {:else if tabId === "import"}
+            <Import />
         {:else if tabId === "integrations"}
             <Integrations />
         {:else if tabId === "files"}

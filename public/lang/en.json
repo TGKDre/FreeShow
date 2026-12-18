@@ -1948,6 +1948,18 @@
         "slide_enabled": "Enabled",
         "label": "Label",
         "hot_key": "Hot Key",
-        "chord_chart": "Chord Chart"
+        "chord_chart": "Chord Chart",
+        "devices": "Devices",
+        "media": "Media",
+        "import": "Import",
+        "midi_devices": "MIDI Devices",
+        "midi_inputs": "MIDI Inputs",
+        "midi_outputs": "MIDI Outputs",
+        "midi_timecode": "MIDI Timecode",
+        "midi_actions": "MIDI Actions",
+        "no_midi_devices": "No MIDI devices found",
+        "no_midi_actions": "No MIDI actions configured",
+        "media_management": "Media Management",
+        "presentation_app": "Presentation App"
     }
 }

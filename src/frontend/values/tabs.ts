@@ -5,7 +5,7 @@ import type { SettingsTabs } from "../../types/Tabs"
 // ProPresenter pages with no backing setting in the fork are intentionally left out.
 export const settingsGroups: { name: string; tabs: SettingsTabs[] }[] = [
     { name: "General", tabs: ["general", "other"] },
-    { name: "Presentation", tabs: ["display_settings", "audio", "connection", "integrations", "files"] },
+    { name: "Presentation", tabs: ["display_settings", "audio", "connection", "devices", "media", "import", "integrations", "files"] },
     { name: "More", tabs: ["stage", "styles", "theme", "ai", "profiles"] }
 ]
 
@@ -25,7 +25,10 @@ export const settingsTabLabels: Record<SettingsTabs, string> = {
     integrations: "settings.integrations",
     files: "settings.sync",
     profiles: "settings.profiles",
-    ai: "settings.ai"
+    ai: "settings.ai",
+    devices: "pp.devices",
+    media: "pp.media",
+    import: "pp.import"
 }
 
 export const drawerTabs = {

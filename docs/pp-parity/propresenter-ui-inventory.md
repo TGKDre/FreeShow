@@ -541,3 +541,32 @@ load unchanged:
 Still not wired from ProPresenter's Slide tab: Media Action, Video Input Action, and any
 prop/announcement behaviour. Unit tests for the disabled filter live in
 `src/frontend/components/helpers/slideActivity.test.ts`.
+
+### Settings pages: backfill pass
+
+Three ProPresenter pages that have real backing state in the fork are now wired into the
+Settings window, placed in ProPresenter's order after Network and before Integrations:
+
+- Devices (`devices`, label key `pp.devices`, component `tabs/Devices.svelte`): lists connected
+  MIDI input and output devices read from `Main.GET_MIDI_INPUTS` and `Main.GET_MIDI_OUTPUTS`,
+  selects the MIDI timecode input and output stored on the `timecode` store
+  (`timecode.midiInput`, `timecode.midiOutput`), and lists actions with a MIDI binding from the
+  `actions` store with the action `enabled` toggle that `midiInListen` respects.
+- Media (`media`, label key `pp.media`, component `tabs/Media.svelte`): the global media settings
+  from `special.autoLocateMedia` (Auto locate missing media files) and
+  `special.clearMediaOnFinish` (Clear media when finished), previously only reachable from the
+  media info drawer options. The media sync folder stays in Sync where it is managed with cloud
+  sync.
+- Import (`import`, label key `pp.import`, component `tabs/Import.svelte`): the PowerPoint
+  presentation app choice stored in `special.presentationApp`, using the app list from
+  `Main.SLIDESHOW_GET_APPS`. This is the only persisted import related setting in the fork.
+
+Still unsupported, no page created:
+
+- Registration: no license, seat, or account state exists in the settings store.
+- Inputs: camera and screen capture inputs are configured per media item or stage layer, not in
+  the settings store.
+- Groups: group data (`groups`) is data store content and group management is already exposed
+  from General through the Manage Groups popup; a separate page would duplicate it.
+- Slide Labels: the only related store is `labelsDisabled`, which hides UI button labels globally
+  and already lives in General; there is no per slide label list or slide list label setting.
