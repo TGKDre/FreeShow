@@ -377,12 +377,12 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     folder: ["GROUP_rename_only", "delete", "SEPARATOR", "newProject", "newFolder"],
     folder_readonly: ["sort_projects_by"],
     folder_noediting: ["newProject", "newFolder"],
-    project_media: ["play", "play_no_audio", "play_no_filters", "SEPARATOR", "remove", "SEPARATOR", "mark_played"],
+    project_media: ["play", "play_no_audio", "play_no_filters", "SEPARATOR", "copy", "paste", "remove", "duplicate", "SEPARATOR", "mark_played"], // ProPresenter cue list order
     project_audio: ["remove", "SEPARATOR", "mark_played"],
     project_player: ["remove"],
     // "delete" removed as too many users thought it just removed the show from the project
     // "duplicate" removed as it was people did not get that it only duplicated the reference in project, and not the entire show (keyboard / menu bar shortcuts can be used)
-    project_show: ["GROUP_rename_only", "remove", "SEPARATOR", "mark_played", "private"],
+    project_show: ["copy", "paste", "remove", "duplicate", "SEPARATOR", "GROUP_rename_only", "mark_played", "private"], // ProPresenter cue list order: Copy, Paste, Delete, Duplicate
     project_show_placeholder: ["remove"],
     project_show_placeholder_template: ["GROUP_rename_only", "remove"],
     provider_item: ["GROUP_rename_only", "link_provider", "unlink_provider", "SEPARATOR", "remove", "SEPARATOR", "mark_played", "private"],
