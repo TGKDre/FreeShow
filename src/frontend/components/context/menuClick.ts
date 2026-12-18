@@ -105,8 +105,10 @@ import { deleteCalendarEvents } from "../drawer/calendar/calendars"
 import { startOutputRecording, stopMediaRecorder } from "../drawer/live/recorder"
 import { playPauseGlobal } from "../drawer/timers/timers"
 import { addChords } from "../edit/scripts/chords"
+import { openDrawer } from "../edit/scripts/edit"
 import { alignEditItems, copyEditItemTextStyle, copyItemToSlides, deleteLinkedItemFromSlides, deselectAllEditItems, distributeEditItems, pasteEditItemTextStyle, rearrangeItems, rearrangeStageItems, selectAllEditItems } from "../edit/scripts/itemHelpers"
 import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
+import { exportProject } from "../export/project"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../helpers/clipboard"
 import { history, redo, undo } from "../helpers/history"
@@ -117,9 +119,11 @@ import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow
 import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
+import { loadShows } from "../helpers/setShow"
 import { clearBackground, clearOverlays, clearSlide } from "../output/clear"
 import { clearAudio } from "../../audio/audioFading"
 import { OutputHelper } from "../helpers/OutputHelper"
+import { convertShowSlidesToImages } from "../main/popups/export/exportHelper"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
@@ -130,6 +134,11 @@ interface ObjData {
     enabled: boolean
     contextElem: HTMLElement | null
     menu: ContextMenuItem
+}
+
+function getCueItems(sel: Selected | null) {
+    if (sel?.id !== "show" || !Array.isArray(sel.data)) return []
+    return sel.data.filter((a: any) => a?.id) as any[]
 }
 
 export function menuClick(id: string, enabled = true, menu: ContextMenuItem | null = null, contextElem: HTMLElement | null = null, actionItem: HTMLElement | null = null, sel: Selected | null = null) {
@@ -2095,6 +2104,134 @@ const clickActions = {
         })
         activeDrawerTab.set("functions")
         if (get(drawer).height <= 40) drawer.set({ height: get(drawer).stored || 300, stored: null })
+    },
+    // ProPresenter cue list context menu
+    pp_add_to: (obj: ObjData) => {
+        const cues = getCueItems(obj.sel)
+        const targetId = obj.menu?.id
+        if (!cues.length || !targetId) return
+        const target = get(projects)[targetId]
+        if (!target) return
+
+        const newItems = clone(cues).map((item: any) => {
+            delete item.index
+            delete item.played
+            return item
+        })
+        history({
+            id: "UPDATE",
+            newData: { key: "shows", data: [...(target.shows || []), ...newItems] },
+            oldData: { id: targetId },
+            location: { page: "show", id: "project_ref" }
+        })
+    },
+    pp_arrangement: (obj: ObjData) => {
+        const layoutId = obj.menu?.id || ""
+        const cues = getCueItems(obj.sel)
+        if (!layoutId || !cues.length) return
+
+        const isTemplate = !!get(editingProjectTemplate)
+        const projectId = isTemplate ? get(editingProjectTemplate) : get(activeProject)
+        const project = projectId ? (isTemplate ? get(projectTemplates) : get(projects))[projectId] : null
+        if (!projectId || !project?.shows) return
+
+        const projectShows = clone(project.shows)
+        let changed = false
+        cues.forEach((cue: any) => {
+            let index = cue.index
+            if (projectShows[index]?.id !== cue.id) index = projectShows.findIndex((a: any) => a.id === cue.id)
+            if (index === -1 || !projectShows[index]) return
+
+            const layoutName = get(showsCache)[cue.id]?.layouts?.[layoutId]?.name || ""
+            projectShows[index].layout = layoutId
+            projectShows[index].layoutInfo = { name: layoutName }
+            changed = true
+
+            const active = get(activeShow)
+            if (active && active.id === cue.id && (active.index === undefined || active.index === index)) {
+                showsCache.update((a) => {
+                    if (a[cue.id]) {
+                        if (!a[cue.id].settings) a[cue.id].settings = { activeLayout: "", template: null }
+                        a[cue.id].settings.activeLayout = layoutId
+                    }
+                    return a
+                })
+            }
+        })
+        if (!changed) return
+
+        history({
+            id: "UPDATE",
+            newData: { key: "shows", data: projectShows },
+            oldData: { id: projectId },
+            location: { page: "show", id: isTemplate ? "project_template" : "project_ref" }
+        })
+    },
+    pp_edit_cue: (obj: ObjData) => {
+        const cue = getCueItems(obj.sel)[0]
+        if (!cue?.id || !get(shows)[cue.id]) return
+
+        activeShow.set({ id: cue.id, type: "show", ...(cue.index !== undefined ? { index: cue.index } : {}) })
+        activeEdit.set({ type: "show", slide: 0, items: [], showId: cue.id })
+        if (cue.layout) {
+            setTimeout(async () => {
+                await loadShows([cue.id])
+                const show = get(showsCache)[cue.id]
+                if (!show?.settings || !show.layouts?.[cue.layout]) return
+                showsCache.update((a) => {
+                    a[cue.id].settings.activeLayout = cue.layout
+                    return a
+                })
+            }, 50)
+        }
+        if (get(activePage) === "edit") refreshEditSlide.set(true)
+        activePage.set("edit")
+    },
+    pp_show_in_library: (obj: ObjData) => {
+        const cue = getCueItems(obj.sel)[0]
+        if (!cue?.id) return
+        const showId = cue.id
+        const showMeta = get(shows)[showId]
+
+        openDrawer("shows")
+        if (showMeta?.category && get(categories)[showMeta.category]?.isArchive) {
+            drawerTabsData.update((a: any) => {
+                if (!a.shows) a.shows = { enabled: true, activeSubTab: null }
+                a.shows.activeSubTab = showMeta.category
+                return a
+            })
+        }
+        activeShow.set({ id: showId, type: "show" })
+        selected.set({ id: "show_drawer", data: [{ id: showId }] })
+    },
+    pp_export_bundle: async (obj: ObjData) => {
+        const cue = getCueItems(obj.sel)[0]
+        if (!cue?.id) return
+        const show = get(shows)[cue.id]
+        if (!show) return
+
+        save()
+        await wait(500)
+        const project = {
+            name: show.name,
+            notes: "",
+            created: show.timestamps?.created || Date.now(),
+            parent: "/",
+            shows: [{ type: "show", id: cue.id }]
+        }
+        await exportProject(project as any, get(activeProject) || "")
+    },
+    pp_export_images: async (obj: ObjData) => {
+        const cue = getCueItems(obj.sel)[0]
+        if (!cue?.id || !get(shows)[cue.id]) return
+
+        await loadShows([cue.id])
+        const showName = get(showsCache)[cue.id]?.name || get(shows)[cue.id]?.name || ""
+        const images = await convertShowSlidesToImages(cue.id, cue.layout || "")
+        images.forEach((base64, i) => {
+            if (!base64) return
+            sendMain(Main.SAVE_IMAGE, { base64, filePath: ["Images", showName, `${i + 1}.jpg`], format: "jpg", openFolder: i === 0 })
+        })
     },
     // formats
     find_replace: (obj: ObjData) => {

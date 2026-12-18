@@ -1,6 +1,6 @@
 import { get } from "svelte/store"
 import type { Media } from "../../../types/Show"
-import { actions, actionTags, activeActionTagFilter, activeEdit, activeMediaTagFilter, activePlayerTagFilter, activeTagFilter, activeTimerTagFilter, activeVariableTagFilter, contextData, drawerTabsData, effects, globalTags, groups, media, mediaOptions, mediaTags, outputs, overlays, playerTags, playerVideos, scenes, selected, shows, sorted, timers, timerTags, variables, variableTags } from "../../stores"
+import { actions, actionTags, activeActionTagFilter, activeEdit, activeMediaTagFilter, activePlayerTagFilter, activeProject, activeTagFilter, activeTimerTagFilter, activeVariableTagFilter, contextData, drawerTabsData, editingProjectTemplate, effects, globalTags, groups, media, mediaOptions, mediaTags, outputs, overlays, playerTags, playerVideos, projects, scenes, selected, shows, showsCache, sorted, timers, timerTags, variables, variableTags } from "../../stores"
 import { translateText } from "../../utils/language"
 import { isGroupHidden } from "../../utils/profile"
 import { drawerTabs } from "../../values/tabs"
@@ -13,6 +13,7 @@ import { clone, keysToID, sortByName } from "../helpers/array"
 import { removeExtension } from "../helpers/media"
 import { isOutputBound } from "../helpers/output"
 import { getLayoutRef } from "../helpers/show"
+import { loadShows } from "../helpers/setShow"
 import { _show } from "../helpers/shows"
 import { createTagItems, getSelectedTagIds } from "../helpers/tags"
 import { type ContextMenuItem } from "./contextMenus"
@@ -89,6 +90,47 @@ const loadActions = {
         sortedTags = sortedTags.filter((a) => typeof a === "string" || a.id !== get(drawerTabsData).functions?.activeSubmenu)
         setContextData("timer_tags", sortedTags.length)
         return sortedTags
+    },
+
+    // PROPRESENTER CUE LIST MENU
+    pp_add_to: () => {
+        const sel = get(selected)
+        if (sel.id !== "show") return []
+        const isTemplate = !!get(editingProjectTemplate)
+        const currentProjectId = isTemplate ? get(editingProjectTemplate) : get(activeProject)
+        const projectItems = sortByName(keysToID(get(projects)).filter((a) => !!a.id && a.id !== currentProjectId))
+        const items: (ContextMenuItem | "SEPARATOR")[] = projectItems.map((a) => ({
+            id: a.id,
+            label: a.name || "main.unnamed",
+            translate: !a.name,
+            icon: "project"
+        }))
+        if (!items.length) return [{ label: "empty.general", disabled: true }]
+        return items
+    },
+    pp_arrangement: () => {
+        const sel = get(selected)
+        if (sel.id !== "show") return []
+        const cue = sel.data?.[0] as any
+        const showId = cue?.id
+        if (!showId || !get(shows)[showId]) return []
+
+        if (!get(showsCache)[showId]) {
+            loadShows([showId]).then(() => setContextData("cueMenuVersion", (get(contextData).cueMenuVersion || 0) + 1))
+            return []
+        }
+
+        const showData = get(showsCache)[showId]
+        const layouts = sortByName(keysToID(showData.layouts || {}).filter((a) => !!a.id))
+        if (!layouts.length) return [{ label: "empty.general", disabled: true }]
+        const currentLayout = cue.layout || showData.settings?.activeLayout
+        return layouts.map((a) => ({
+            id: a.id,
+            label: a.name || "main.unnamed",
+            translate: !a.name,
+            icon: "layout",
+            enabled: a.id === currentLayout
+        }))
     },
 
     sort_shows: (items: ContextMenuItem[]) => sortItems(items, "shows"),
@@ -409,7 +451,7 @@ const loadActions = {
 }
 
 function setContextData(key: string, data: boolean | string | number) {
-    contextData.update((a) => {
+    contextData.update((a: any) => {
         a[key] = data
         return a
     })

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { localeDirection } from "../../stores"
+    import { contextData, localeDirection } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import ContextItem from "./ContextItem.svelte"
@@ -97,15 +97,17 @@
                     {:else if contextMenuItems[itemId]?.items}
                         <svelte:self id={itemId} {contextElem} {side} {translate} {topBar} highlightedPath={childHighlightedPath} />
                     {:else if itemId.includes("LOAD_")}
-                        {#each loadItems(itemId.slice(5, itemId.length)) as [id, menu]}
-                            {#if menu === "SEPARATOR"}
-                                <hr />
-                            {:else}
-                                {@const itemActualId = menu.id || id}
-                                {@const isHighlighted = childHighlightedPath.length > 0 && childHighlightedPath[0] === itemActualId}
-                                <ContextItem {id} {contextElem} {menu} disabled={menu.disabled === true} {topBar} highlighted={isHighlighted} />
-                            {/if}
-                        {/each}
+                        {#key $contextData.cueMenuVersion}
+                            {#each loadItems(itemId.slice(5, itemId.length)) as [id, menu]}
+                                {#if menu === "SEPARATOR"}
+                                    <hr />
+                                {:else}
+                                    {@const itemActualId = menu.id || id}
+                                    {@const isHighlighted = childHighlightedPath.length > 0 && childHighlightedPath[0] === itemActualId}
+                                    <ContextItem {id} {contextElem} {menu} disabled={menu.disabled === true} {topBar} highlighted={isHighlighted} />
+                                {/if}
+                            {/each}
+                        {/key}
                     {:else}
                         <ContextItem id={itemId} {contextElem} {topBar} highlighted={childHighlightedPath.length > 0 && childHighlightedPath[0] === itemId} />
                     {/if}
