@@ -4,6 +4,7 @@
     import { scriptureSettings, showsCache, slideTimelineSpeedMultiplier, templates } from "../../../stores"
     import { waitUntilValueIsDefined } from "../../../utils/common"
     import { shouldItemBeShown } from "../../edit/scripts/itemHelpers"
+    import { filterHiddenItems } from "../../edit/scripts/itemVisibility"
     import { getItemText } from "../../edit/scripts/textStyle"
     import { clone } from "../../helpers/array"
     import { loadCustomFonts } from "../../helpers/fonts"
@@ -172,7 +173,8 @@
     // kick off hidden textbox renders that warm the autosize cache before we flip "show" on
     function scheduleAutoSizePrecompute(items: Item[]) {
         onPrecomputeDone = null
-        if (!Array.isArray(items) || !items.length) {
+        const visibleItems = filterHiddenItems(items)
+        if (!visibleItems.length) {
             precomputeTargets = []
             precomputePending.clear()
             return
@@ -182,6 +184,7 @@
         const pendingKeys = new Set<string>()
 
         items.forEach((item, index) => {
+            if (!item || item.hidden) return
             if (!itemNeedsAutoSize(item)) return
             const key = createAutoSizeKey(item, index)
             if (!key) return

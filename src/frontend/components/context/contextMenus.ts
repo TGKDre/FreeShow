@@ -187,6 +187,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     backward_stage: { label: "actions.backward", icon: "down", iconColor: "#93f190" },
     to_back_stage: { label: "actions.to_back", icon: "to_back", iconColor: "#93f190" },
     // ProPresenter canvas context menu (docs/pp-parity/propresenter-ui-inventory.md)
+    pp_add_text: { label: "pp.add_text", icon: "add" },
     select_element: { label: "pp.select_element" },
     copy_text_style: { label: "pp.copy_text_style", shortcuts: ["Alt+Shift+C"] },
     paste_text_style: { label: "pp.paste_text_style", shortcuts: ["Alt+Shift+V"] },
@@ -205,6 +206,11 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     pp_distribute_evenly: { label: "pp.distribute_evenly" },
     pp_distribute_horizontally: { label: "pp.distribute_horizontally" },
     pp_distribute_vertically: { label: "pp.distribute_vertically" },
+    pp_hide_element: { label: "pp.hide_item", icon: "hide" },
+    pp_unhide_element: { label: "pp.unhide_item", icon: "eye" },
+    pp_lock_item: { label: "pp.lock_item", icon: "lock" },
+    pp_unlock_item: { label: "pp.unlock_item", icon: "lock" },
+    pp_show_hidden_items: { label: "pp.show_hidden_items", icon: "eye" },
     // ProPresenter cue list context menu
     pp_hide_item: { label: "pp.hide_item", icon: "hide" },
     pp_unhide_item: { label: "pp.unhide_item", icon: "eye" },
@@ -458,7 +464,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
 
     // EDIT
     arrange_item: ["copy_item_to_all", "copy_item_to_following", "delete_item_from_other", "delete_item_from_following"],
-    edit_box: ["select_element", "SEPARATOR", "cut", "copy", "paste", "duplicate", "delete", "SEPARATOR", "copy_text_style", "paste_text_style", "SEPARATOR", "select_all_items", "deselect_all_items", "SEPARATOR", "bring_to_front", "send_to_back", "SEPARATOR", "pp_align", "pp_distribute", "SEPARATOR", "GROUP_dynamic", "item_actions", "item_bind_to", "format", "transition"], // "copy", "paste" (shortcut or top menubar) // "GROUP_duplicate_delete"
+    edit_box: ["pp_add_text", "SEPARATOR", "select_element", "SEPARATOR", "cut", "copy", "paste", "duplicate", "delete", "SEPARATOR", "copy_text_style", "paste_text_style", "SEPARATOR", "pp_hide_element", "pp_unhide_element", "pp_lock_item", "pp_unlock_item", "pp_show_hidden_items", "SEPARATOR", "select_all_items", "deselect_all_items", "SEPARATOR", "bring_to_front", "send_to_back", "SEPARATOR", "pp_align", "pp_distribute", "SEPARATOR", "GROUP_dynamic", "item_actions", "item_bind_to", "format", "transition"], // "copy", "paste" (shortcut or top menubar) // "GROUP_duplicate_delete"
     editbox_text: ["text_copy", "text_cut", "text_paste", "text_select_all", "SEPARATOR", "insert_virtual_break"],
     effect_item: ["hide", "SEPARATOR", "duplicate", "delete"],
     scene_overlay: ["GROUP_edit", "hide", "SEPARATOR", "delete"],

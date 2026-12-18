@@ -1960,6 +1960,10 @@
         "no_midi_devices": "No MIDI devices found",
         "no_midi_actions": "No MIDI actions configured",
         "media_management": "Media Management",
-        "presentation_app": "Presentation App"
+        "presentation_app": "Presentation App",
+        "add_text": "Add Text",
+        "lock_item": "Lock Item",
+        "unlock_item": "Unlock Item",
+        "show_hidden_items": "Show Hidden Items"
     }
 }

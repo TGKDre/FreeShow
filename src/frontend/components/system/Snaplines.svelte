@@ -17,6 +17,7 @@
     let styles: { [key: string]: any } = {}
     function mousemove(e: any) {
         if (!mouse?.item || mouse.rightClick) return
+        if (mouse.item.locked) return
 
         let notTextBox: boolean = mouse.item.type !== undefined && mouse.item.type !== "text"
         let isShift = e.shiftKey || mouse.e.shiftKey

@@ -387,6 +387,27 @@ export function alignEditItems(where: "left" | "center" | "right" | "top" | "mid
     return true
 }
 
+function setEditItemsFlag(flag: "hidden" | "locked", value: boolean, override: string): boolean {
+    const indexes = getSelectedItemIndexes()
+    if (!indexes.length) return false
+    const items = getEditItems()
+    for (const index of indexes) {
+        const item = items[index]
+        if (!item) continue
+        items[index] = { ...item, [flag]: value }
+    }
+    saveEditItems(items, override)
+    return true
+}
+
+export function setEditItemsHidden(hidden: boolean): boolean {
+    return setEditItemsFlag("hidden", hidden, hidden ? "hide_items" : "unhide_items")
+}
+
+export function setEditItemsLocked(locked: boolean): boolean {
+    return setEditItemsFlag("locked", locked, locked ? "lock_items" : "unlock_items")
+}
+
 export function distributeEditItems(mode: "evenly" | "horizontal" | "vertical"): boolean {
     const indexes = getSelectedItemIndexes()
     if (indexes.length < 3) return false
@@ -521,6 +542,7 @@ export function updateSortedStageItems() {
 
 export function shouldItemBeShown(item: Item, allItems: Item[] = [], { outputId, type }: any = { type: "default" }, _updater: any = null, preview = false) {
     if (!item) return false
+    if (item.hidden) return false
 
     const condition = item.conditions?.showItem
     const hasBindings = !preview && item.bindings?.length && Array.isArray(item.bindings)

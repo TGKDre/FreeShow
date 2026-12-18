@@ -158,6 +158,8 @@ export interface Item {
     qr_code?: { text?: string; color?: string; background?: string }
     tracker?: any // slide progress tracker item data
     bindings?: string[] // bind item to stage or an output
+    hidden?: boolean // hidden from output/live/stage, ghosted on the edit canvas
+    locked?: boolean // non-draggable and non-resizable on the edit canvas
     actions?: any // showTime | hideTime | transition
     clickReveal?: boolean
     lineReveal?: boolean

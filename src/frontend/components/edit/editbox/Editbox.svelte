@@ -1,6 +1,6 @@
 <script lang="ts">
     import type { Item, Slide } from "../../../../types/Show"
-    import { activeEdit, activeShow, isOptimizedMode, openToolsTab, os, outputs, overlays, showsCache, templates, variables } from "../../../stores"
+    import { activeEdit, activeShow, isOptimizedMode, openToolsTab, os, outputs, overlays, showsCache, special, templates, variables } from "../../../stores"
     import { startResizing } from "../../../utils/cursor"
     import { translateText } from "../../../utils/language"
     import { getAccess } from "../../../utils/profile"
@@ -12,6 +12,7 @@
     import { isSlideLocked } from "../../helpers/show"
     import { createCSSVariables } from "../../helpers/showActions"
     import { getItemStyle, getStyles } from "../../helpers/style"
+    import Icon from "../../helpers/Icon.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
     import SlideItems from "../../slide/SlideItems.svelte"
     import { handleEmptyMediaClick } from "../scripts/itemHelpers"
@@ -122,7 +123,7 @@
             )
         }
 
-        if (!plain && !isLocked && !rightClick && !e.shiftKey && !e.target.closest(".line, .square, .rotate, .radius, .cropHandle, .cropOverlay, .shapeOutsideGuide")) {
+        if (!plain && !isLocked && !item?.locked && !rightClick && !e.shiftKey && !e.target.closest(".line, .square, .rotate, .radius, .cropHandle, .cropOverlay, .shapeOutsideGuide")) {
             handleEmptyMediaClick(e, item, updateEmptyMedia)
         }
 
@@ -136,6 +137,9 @@
 
         let target = e.target.closest(".item")
         if (!target) return
+
+        // locked items can still be selected/right-clicked, but cannot be dragged, resized or rotated
+        if (item?.locked) return
 
         const square = e.target.closest(".square")
         if (square) {
@@ -289,7 +293,7 @@
     // Cutout Shape
     let dragShapeOutside: string | null = null
     $: shapeGuideStyle = getShapeGuideStyle(dragShapeOutside ?? getStyles(item?.style)["shape-outside"])
-    $: canDragShape = !plain && !isLocked && $activeEdit.items.includes(index)
+    $: canDragShape = !plain && !isLocked && !item?.locked && $activeEdit.items.includes(index)
 
     function shapeGuideMousedown(e: MouseEvent) {
         if (!canDragShape || !item || !itemElem) return
@@ -342,6 +346,9 @@
     class:aboveSelected={isAboveSelected}
     class:decoration={item?.decoration}
     class:isDisabledVariable
+    class:isHiddenItem={!!item?.hidden}
+    class:showHiddenItems={!!$special.showHiddenItems}
+    class:isItemLocked={!!item?.locked}
     class:chords={chordsMode}
     class:isOptimized
     class:showOverflow={item?.type === "table" || cropActive}
@@ -352,10 +359,15 @@
     on:dblclick={dblclick}
 >
     {#if !plain}
-        <EditboxPlain {item} {slide} {index} {ratio} hideMovebox={cropActive} />
+        <EditboxPlain {item} {slide} {index} {ratio} hideMovebox={cropActive || !!item?.locked} />
+        {#if item?.locked}
+            <div class="lockIndicator" title={translateText("pp.lock_item")}>
+                <Icon id="lock" size={0.7} white />
+            </div>
+        {/if}
     {/if}
     {#if item?.lines && !noTextMode}
-        <EditboxLines {item} {ref} {index} {editIndex} {plain} {chordsMode} {chordsAction} {isLocked} shapeOutsideOverride={dragShapeOutside} />
+        <EditboxLines {item} {ref} {index} {editIndex} {plain} {chordsMode} {chordsAction} isLocked={isLocked || !!item?.locked} shapeOutsideOverride={dragShapeOutside} />
     {:else if previewItem}
         {#if previewItem.type === "media" || previewItem.type === "camera"}
             <div class="mediaFrame" class:showOverflow={cropActive}>
@@ -368,7 +380,7 @@
         {/if}
     {/if}
 
-    <EditboxCropping bind:this={cropElem} {item} {index} {ref} {itemElem} {plain} {isLocked} selected={$activeEdit.items.includes(index)} bind:cropActive bind:cropPreview />
+    <EditboxCropping bind:this={cropElem} {item} {index} {ref} {itemElem} {plain} isLocked={isLocked || !!item?.locked} selected={$activeEdit.items.includes(index)} bind:cropActive bind:cropPreview />
 
     {#if shapeGuideStyle && !plain}
         <div class="shapeOutsideGuide" style="{shapeGuideStyle}{canDragShape ? 'pointer-events: auto; cursor: move;' : ''}" on:mousedown={shapeGuideMousedown} />
@@ -409,6 +421,31 @@
 
     .item.isDisabledVariable {
         opacity: 0.5;
+    }
+
+    .item.isHiddenItem {
+        opacity: 0.3 !important;
+        outline: 3px dashed rgb(255 255 255 / 0.45) !important;
+    }
+    .item.isHiddenItem.showHiddenItems {
+        opacity: 0.6 !important;
+    }
+    .item.isItemLocked {
+        cursor: default;
+    }
+    .lockIndicator {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: rgb(0 0 0 / 0.55);
+        pointer-events: none;
     }
 
     .item:hover {

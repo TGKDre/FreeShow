@@ -327,7 +327,7 @@
             let value = ["ArrowLeft", "ArrowUp"].includes(e.key) ? -1 : 1
             if (e.ctrlKey || e.metaKey) value *= 10
 
-            let selectedItems: number[] = $activeEdit.items || allSlideItems.map((_, i) => i)
+            let selectedItems: number[] = ($activeEdit.items || allSlideItems.map((_, i) => i)).filter((index) => !allSlideItems[index]?.locked)
             if (!selectedItems.length) return
 
             let values: string[] = []

@@ -570,3 +570,46 @@ Still unsupported, no page created:
   from General through the Manage Groups popup; a separate page would duplicate it.
 - Slide Labels: the only related store is `labelsDisabled`, which hides UI button labels globally
   and already lives in General; there is no per slide label list or slide list label setting.
+
+### Canvas menu: Hide, Lock, Add Text
+
+The canvas element context menu (`edit_box`) now has the remaining element flags and Add Text:
+
+- `Item` in `src/types/Show.ts` has optional additive `hidden?: boolean` and `locked?: boolean`.
+- `pp_add_text` (label `pp.add_text`, "Add Text") is the first item in `edit_box`. It calls the
+  same `addItem("text")` path as the Add Text toolbar button, which inserts an empty text item at
+  the default or likely free position and selects it. There is no click-position placement yet.
+- `pp_hide_element` / `pp_unhide_element` (labels `pp.hide_item` / `pp.unhide_item`) set
+  `hidden` true or false on the selected item(s) through `setEditItemsHidden`, which uses the
+  same `getEditItems` / `saveEditItems` history path as Align and Distribute.
+- `pp_lock_item` / `pp_unlock_item` (labels `pp.lock_item` / `pp.unlock_item`) set `locked` true
+  or false through `setEditItemsLocked` on the same history path.
+- `pp_show_hidden_items` (label `pp.show_hidden_items`, "Show Hidden Items") toggles
+  `special.showHiddenItems`; `ContextItem.svelte` shows the item checked while it is on.
+
+What is enforced:
+
+- Hidden items are skipped by `shouldItemBeShown` in `itemHelpers.ts`, which is the render gate
+  for output (`SlideContent.svelte`, `Overlay.svelte`), thumbnails (`Slide.svelte`) and stage
+  (`StageLayout.svelte`, `StageSlide.svelte`). `filterHiddenItems` in `itemVisibility.ts` is the
+  pure filter used to skip hidden items during output auto-size precompute and is unit tested in
+  `itemVisibility.test.ts`.
+- On the edit canvas (`Editbox.svelte`) hidden items stay selectable and render as a dashed
+  ghost at 30% opacity (60% when Show Hidden Items is on).
+- Locked items show a lock badge on the edit canvas and hide their movebox handles. The
+  `Editbox.svelte` mousedown handler returns before setting drag state, `Snaplines.svelte`
+  also refuses to move locked items, shape-outside drag is disabled, cropping and text editing
+  are disabled, and arrow-key movement in `EditTools.svelte` skips locked items.
+
+What is not enforced or not wired:
+
+- Lock does not stop Delete or Cut from the context menu or keyboard, does not block style or
+  geometry edits made through the EditTools inputs other than arrow keys, and does not block
+  reordering from the arrange-items list.
+- Add Text does not place the new item at the pointer location.
+- Edit Text in Overlay Mode, Edit Media and Make Editable are still skipped because the fork
+  has no backing overlay-mode text editor, no item-level media editor route from the canvas
+  menu, and no editable-item permission model.
+- Thumbnails skip hidden items entirely rather than showing them ghosted.
+- Hide and Lock are item properties only; they are not ProPresenter build or slide-lock
+  semantics, and hiding an item does not create a reveal step.

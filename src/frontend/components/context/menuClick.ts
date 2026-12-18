@@ -106,7 +106,7 @@ import { startOutputRecording, stopMediaRecorder } from "../drawer/live/recorder
 import { playPauseGlobal } from "../drawer/timers/timers"
 import { addChords } from "../edit/scripts/chords"
 import { openDrawer } from "../edit/scripts/edit"
-import { alignEditItems, copyEditItemTextStyle, copyItemToSlides, deleteLinkedItemFromSlides, deselectAllEditItems, distributeEditItems, pasteEditItemTextStyle, rearrangeItems, rearrangeStageItems, selectAllEditItems } from "../edit/scripts/itemHelpers"
+import { addItem, alignEditItems, copyEditItemTextStyle, copyItemToSlides, deleteLinkedItemFromSlides, deselectAllEditItems, distributeEditItems, pasteEditItemTextStyle, rearrangeItems, rearrangeStageItems, selectAllEditItems, setEditItemsHidden, setEditItemsLocked } from "../edit/scripts/itemHelpers"
 import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
 import { exportProject } from "../export/project"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
@@ -2118,6 +2118,17 @@ const clickActions = {
     pp_distribute_evenly: () => distributeEditItems("evenly"),
     pp_distribute_horizontally: () => distributeEditItems("horizontal"),
     pp_distribute_vertically: () => distributeEditItems("vertical"),
+    pp_add_text: () => addItem("text"),
+    pp_hide_element: () => setEditItemsHidden(true),
+    pp_unhide_element: () => setEditItemsHidden(false),
+    pp_lock_item: () => setEditItemsLocked(true),
+    pp_unlock_item: () => setEditItemsLocked(false),
+    pp_show_hidden_items: () => {
+        special.update((a) => {
+            a.showHiddenItems = !a.showHiddenItems
+            return a
+        })
+    },
     // ProPresenter Presentation menu
     pp_next_slide: () => OutputHelper.advanceOutputs("next", "action"),
     pp_previous_slide: () => OutputHelper.advanceOutputs("previous", "action"),

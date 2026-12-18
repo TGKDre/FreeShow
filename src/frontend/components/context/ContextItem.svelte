@@ -1,7 +1,7 @@
 <script lang="ts">
     import { AudioPlayer } from "../../audio/audioPlayer"
     import { cameraManager } from "../../media/cameraManager"
-    import { getLinkedItemStatus } from "../edit/scripts/itemHelpers"
+    import { getLinkedItemStatus, getEditItems } from "../edit/scripts/itemHelpers"
     import {
         actions,
         activeEdit,
@@ -429,6 +429,29 @@
         },
         pp_show_hidden: () => {
             enabled = !!$special.showHidden
+        },
+        pp_hide_element: () => {
+            const items = getEditItems()
+            const selected = ($activeEdit.items || []).map((index) => items[index]).filter(Boolean)
+            if (!selected.length || selected.every((a) => a?.hidden)) hide = true
+        },
+        pp_unhide_element: () => {
+            const items = getEditItems()
+            const selected = ($activeEdit.items || []).map((index) => items[index]).filter(Boolean)
+            if (!selected.some((a) => a?.hidden)) hide = true
+        },
+        pp_lock_item: () => {
+            const items = getEditItems()
+            const selected = ($activeEdit.items || []).map((index) => items[index]).filter(Boolean)
+            if (!selected.length || selected.every((a) => a?.locked)) hide = true
+        },
+        pp_unlock_item: () => {
+            const items = getEditItems()
+            const selected = ($activeEdit.items || []).map((index) => items[index]).filter(Boolean)
+            if (!selected.some((a) => a?.locked)) hide = true
+        },
+        pp_show_hidden_items: () => {
+            enabled = !!$special.showHiddenItems
         },
         // bind_item: () => {
         //     if (item is bound) enabled = true
