@@ -1,0 +1,313 @@
+# ProPresenter 7 UI inventory (scraped from the church PC, 2026-12-17)
+
+Ground truth for the Grace City Presenter parity work. Everything below was read off the live
+ProPresenter install (`C:\Program Files\Renewed Vision\ProPresenter`) on the church PC, either
+from its UI Automation tree or from screen captures of the open app. Nothing here is guessed.
+
+Three capture sources, in machine-readable form on the PC under `%LOCALAPPDATA%`:
+`gc_menus.txt` (menu bar popups), `gc_settings_pages.txt` (every Settings page, controls and
+toggle values), `gc_editor.txt` / `gc_editor2.txt` (Presentation Editor tree, inspector tabs,
+canvas context menu), `gc_ctx2.txt` (playlist cue context menu). The Settings dump contains the
+church account details (device name, unlock code, seat state), so only the control labels are
+copied here.
+
+## 1. Top menu bar
+
+Bare menu bar (no presentation open): `ProPresenter | File | Edit | Presentation | Screens | View | Window | Help`.
+With a presentation loaded in the Show workspace: adds `Calendar`, and the bar becomes
+`ProPresenter | File | Edit | Presentation | Screens | Calendar | View | Window | Help`.
+In the Presentation Editor workspace two more menus appear after Presentation: `Editor | Reflow`
+(giving `ProPresenter | File | Edit | Presentation | Editor | Reflow | Screens | View | Window | Help`).
+
+Full item lists and keyboard accelerators as captured:
+
+### ProPresenter
+
+- About ProPresenter
+- Registration…
+- Settings
+- Settings
+- Check for Updates
+- Quit  (Ctrl+Q)
+
+### File
+
+- New Presentation  (Ctrl+N)
+- New Playlist
+- New Library
+- Import
+- Export
+- Print…  (Ctrl+P)
+
+### Edit
+
+- Undo  (Ctrl+Z)
+- Redo  (Ctrl+Y)
+- Cut  (Ctrl+X)
+- Copy
+- Paste
+- Duplicate  (Ctrl+D)
+- Delete  (Delete)
+- Select All  (Ctrl+A)
+- Deselect All  (Ctrl+Shift+D)
+- Search  (Ctrl+F)
+- Key Mappings…  (Alt+K)
+
+### Presentation
+
+- New Slide  (Ctrl+Shift+N)
+- Next Slide  (Right)
+- Previous Slide  (Left)
+- Next Background  (Alt+Right)
+- Previous Background  (Alt+Left)
+- Clear Groups
+- Clear Slide  (F2)
+- Clear Media  (F3)
+- Clear Props  (F4)
+- Clear Audio  (F5)
+- Clear Messages  (F6)
+- Clear Announcements  (F7)
+- Clear to Logo  (F12)
+- Show Triggered Presentation  (Ctrl+L)
+- Show Triggered Announcement  (Ctrl+Shift+L)
+- Reveal in Library  (Ctrl+Alt+L)
+- Show Slide on Stage Screens Only  (Ctrl+0)
+
+### Editor
+
+- Insert
+- Insert
+- Text
+- Arrangement
+- Show Rulers
+- Show Theme Guides
+- Show Slide Guides
+- Zoom
+
+### Reflow
+
+- Bold  (Ctrl+B)
+- Italic  (Ctrl+I)
+- Underline  (Ctrl+U)
+- Strikethrough
+- Bigger  (Ctrl+=)
+- Smaller  (Ctrl+-)
+
+### Screens
+
+- Audience
+- Enable  (Ctrl+1)
+- Edit Looks…  (Ctrl+!)
+- Stage
+- Enable  (Ctrl+2)
+- [ProPresenter.DO.OutputConfiguration.SingleScreenArrangement, ProPresenter.DO.Cues.SlideCue]
+- [ProPresenter.DO.OutputConfiguration.SingleScreenArrangement, ProPresenter.DO.Cues.SlideCue]
+- Edit Layouts…  (Ctrl+4)
+- Configure Screens…  (Ctrl+Alt+1)
+- Start Capture
+- Start Capture
+- Capture Settings…
+
+### Calendar
+
+- Enable Calendar
+- New Event
+
+### View
+
+- Show  (Ctrl+S)
+- Presentation Editor  (Ctrl+E)
+- Reflow Editor  (Ctrl+R)
+- Bibles  (Ctrl+Alt+Shift+B)
+- Continuous Playlist
+- Audio Bin  (Ctrl+Shift+A)
+- Stage  (Alt+S)
+- Timers  (Ctrl+Shift+C)
+- Messages  (Ctrl+M)
+- Props  (Ctrl+Shift+P)
+- Macros  (Ctrl+Shift+M)
+- Timecode  (Ctrl+Shift+T)
+- Planning Center  (Ctrl+Alt+P)
+- Media Bin  (Ctrl+Shift+V)
+- Calendar  (Ctrl+Alt+C)
+- Action Palette  (Alt+A)
+- Test Patterns
+- ProContent  (Ctrl+Shift+R)
+- ProPresenter Control
+- Show Downloads
+- Preview
+
+### Window
+
+- Restore
+- Minimize
+- Maximize
+- Welcome to ProPresenter
+
+### Help
+
+- ProPresenter Support
+- Knowledge Base
+- Video Tutorials
+- Report an Issue…
+- Submit Feedback…
+- Submit Crash Report
+- What's New in ProPresenter
+- Release Notes
+- Find My Mouse  (Alt+M)
+- Advanced On Screen Stats
+
+## 2. Workspace toolbar (both Show and Edit)
+
+Buttons left to right, with their automation ids: Search (`MAIN_MENU_EDIT_SEARCH_title`), Text
+(`UX_TextStyleButton`), Theme (`UX_ThemeButton`), Show (`MAIN_MENU_VIEW_SHOW_title`),
+Edit / Presentation Editor (`MAIN_MENU_VIEW_PRESENTATION_EDITOR_title`), Reflow
+(`MAIN_MENU_VIEW_REFLOW_EDITOR_title`), Bible (`MAIN_MENU_VIEW_BIBLES_title`), More (dropdown);
+then on the right: ProContent (`GLOBAL_PROCONTENT_NAME`), Media (`MAIN_MENU_VIEW_MEDIA_BIN_title`),
+Audience (`MAIN_MENU_SCREEN_ENABLE_AUDIENCE_title`), Stage (`MAIN_MENU_SCREEN_ENABLE_STAGE_title`),
+Default (screen layout picker), Live (output state menu).
+
+## 3. Show workspace layout
+
+- Left column (190 px): LIBRARY (list), PLAYLIST (tree with `N ITEMS`), cue list (DocumentCue /
+  PlaceholderCue rows), Filter box, MEDIA.
+- Centre: `PresentationViewer` (slide grid for the selected presentation), a second bin for
+  placeholder media (e.g. "Videos to be Played"), ProContent/media browser at the bottom with
+  Filter and zoom slider.
+- Right: output preview ("LED Screen"), transport controls (rewind, play, loop, -10s, audio,
+  stream icons), TIMERS list, Slide Notes.
+- The View menu items map 1:1 to the panels that can be toggled: Timers (Ctrl+Shift+C),
+  Messages (Ctrl+M), Props (Ctrl+Shift+P), Macros (Ctrl+Shift+M), Stage (Alt+S), Audio Bin
+  (Ctrl+Shift+A), Timecode (Ctrl+Shift+T), Media Bin (Ctrl+Shift+V), Calendar (Ctrl+Alt+C),
+  Action Palette (Alt+A), Test Patterns, ProContent (Ctrl+Shift+R), ProPresenter Control, Preview.
+  The Timers panel is what the operator uses: one row per timer with name, current value,
+  Start/Reset, Edit Timer Name, plus type (Countdown Timer / Countdown to a time / Elapsed) and
+  the Allows Overrun checkbox. The three live timers are "Segment Countdown" (00:05:00
+  countdown, Allows Overrun on), "Game Timer" (elapsed), "PreShow Countdown" (Countdown to
+  5:00:00 AM).
+
+## 4. Context menu on a presentation cue (right-click in the playlist cue list)
+
+Captured verbatim, top to bottom, with separators:
+
+1. Hide Item
+2. Add to >            (submenu = every playlist in the library, in library order, each row with the
+                        playlist icon; 11 playlists in this install)
+3. Arrangement >
+4. Destination >
+5. Edit
+6. Resize >
+7. Reflow
+8. Copy                Ctrl+C
+9. Paste               Ctrl+V
+10. Delete             Delete
+11. Duplicate          Ctrl+D
+12. Show in Library
+13. Export as Bundle…
+14. Export as Images…
+
+## 5. Presentation Editor (Edit workspace)
+
+Layout:
+- Left 200 px: presentation title, slide preview list (`SlidePreview` thumbnails, one per slide
+  with its number and group name; the slide list has its own `templateButton` at the top),
+  then OBJECTS list (one row per element: "Text..." for TextShape, "Rounded Rect" for
+  RoundedRectangleShape).
+- Centre: `CanvasScrollViewer` canvas, with a status strip underneath:
+  X: --- Y: --- W: --- H: --- ; four visibility/lock toggles; ZoomFactorButton (67%);
+  "Slide Notes" label; "Background Color:" with a colour picker button (DarkGray in this deck);
+  and a `SlideNoteGridSplitter`.
+- Right 289 px: `InspectorTabControl` with tabs `Presentation`, `Slide`, `Build`, plus
+  `AddElementButton` floating at the canvas top-left.
+- Slide Notes panel at the bottom, with a Show button and a Slide Notes toggle.
+
+Inspector tab contents:
+- Presentation: Background checkbox; Size (1920 x 1080 selector); Transition (Choose Transition
+  popup); Copyright section: Show On Screen checkbox, Title, Artist, Author, Album, Publisher,
+  CCLI #, Year, Artwork.
+- Slide: Enabled checkbox; Hot Key; Label (editable text with a dropdown button); Background
+  checkbox; Chord Chart (thumbnail, Choose…, Remove); Media Action (…); Video Input Action (…).
+- Build: inline transition selector, "Default" line with a Choose… transition popup.
+- The inspector also contains (shown when the corresponding element is selected) the tabs
+  Layout, Prop, Mask, Theme Slide, Shape, Slide, Text.
+
+Canvas right-click menu (with a text element selected), captured verbatim:
+
+1. Select Element
+2. Text...            (label reflects the element under the cursor)
+3. Cut                 Ctrl+X
+4. Copy                Ctrl+C
+5. Paste               Ctrl+V
+6. Duplicate           Ctrl+D
+7. Delete              Delete
+8. Copy Text Style     Alt+Shift+C
+9. Paste Text Style    Alt+Shift+V
+10. Select All         Ctrl+A
+11. Deselect All       Ctrl+Shift+D
+12. Bring to Front     Ctrl+Shift+F
+13. Send to Back       Ctrl+Shift+B
+14. Align >
+15. Distribute >
+16. Edit Text
+17. Edit Text in Overlay Mode
+18. Make Editable
+19. Hide
+20. Lock
+
+## 6. Settings window (ProPresenter > Settings, Ctrl+, )
+
+Window titled "Settings" with a search box, an "Account" chip, nav list on the left and the page
+on the right. Nav list, in order: Registration, General, Updates | Screens, Audio, Network,
+Inputs, Devices | Media, Import, Integrations, Sync | Groups, Slide Labels.
+
+Pages and controls:
+- Registration: seat/account card, Current Seat State dropdown, Unregister, Account Type, Sign In,
+  Enter activation code help text.
+- General: Show House of Worship Integrations (toggle + description), Share Crash Reports,
+  Share ProPresenter Analytics, Logo chooser, Support Files Path, Language (Preferred Language
+  combo, restart notice), Copyright (Enable Copyright Display, Copyright Reporting = "Automatically
+  report song usage to CCLI").
+- Updates: Installed Version, View Release Notes…, Date Last Updated, Check for Updates / Check Now,
+  Update Channel (Beta Updates), Notify when updates are available, Available Updates, Latest
+  Release, Subscribe to ProPresenter, View Release Notes…, Update Now.
+- Screens: Automatically enable screens at launch, Show performance statistics on screen (with
+  description), Ignore Background Colors (description), Rendering: Timing Source (Automatic), Render
+  Mode (restart required), Configure Screens… button.
+- Audio: Channel Count; list of audio devices with Device, Listen On Main, Routing…, Level, Main
+  Device / System Setting, Delay; SDI & NDI block with Enable, Routing…, Level, Delay.
+- Network: Enable Network; Network Name, IP Address, Port; Network Link / Enabled; ProPresenter
+  Remote: Enable ProPresenter Remote, Controller Password (required), Observer Password
+  (optional); Stage App: Enable Stage App, Password optional; TCP/IP: Enable TCP Connection, Port,
+  API Documentation… button.
+- Inputs: Video Inputs list: Name, Device, Alpha Type, Audio Source, Audio Delay, Volume, Channels
+  (Channel 1, 2, 3...), Routing…; plus the same per-input controls for additional inputs.
+- Devices: MIDI in/out counts, Connect, MIDI Map, and any other device types.
+- Media: Media Management: Manage Media Automatically, Relink Missing Media Using Alternative
+  Paths (description), Missing Media Search Paths; Video Playback: Use Alt-Click to Suppress Auto
+  Start Video (description about Spacebar); Foreground Media Behavior - Audio Playback with
+  Presentation / Announcements.
+- Import: Scaling (Foreground, Background, Image), Behavior / Duration, Next Behavior, Video
+  (Behavior, Playback Behavior, End Behavior, Next Behavior), Audio (Playback Behavior).
+- Integrations: Planning Center, MultiTracks, SongSelect by CCLI, Resi with their sign-in state.
+- Sync: Repository, Path to Currently Mounted Drive, Sync Direction, Replace Files (warning),
+  Include in Sync Service checkboxes (Libraries, Media, Playlists, Themes, Support Files),
+  status line and Sync button.
+- Groups: Group Name, Group Color, Configure Key Mappings….
+- Slide Labels ("Labels"): Slide Label list with Label Color (Transparent) values.
+
+## 7. What this means for Grace City Presenter
+
+Gaps that this capture makes explicit (none of these exist in the fork yet unless noted):
+- Menu bar does not carry the item set above (especially Presentation clear commands F2-F7/F12,
+  Screens enable/disable/Edit Looks/Edit Layouts/Configure Screens, View panel toggles with
+  shortcuts, Editor and Reflow menus).
+- The right-click menus (cue list and editor canvas) do not exist; their items and shortcuts are
+  the list above.
+- The Presentation Editor inspector is missing the Presentation / Slide / Build tab structure and
+  the per-element tabs (Layout, Prop, Mask, Theme Slide, Shape, Slide, Text).
+- Settings has no settings window at all (the tab names and controls above are its skeleton).
+- Timers live only in the bottom drawer; PP keeps them in the right inspector with the same three
+  timer rows and the "Allows Overrun" checkbox, and the Timers panel is toggled by Ctrl+Shift+C.
+
+Priority order for the wiring work: (1) context menus, (2) inspector tabs, (3) menu bar and
+shortcuts, (4) Settings window skeleton with General / Screens / Network first.
