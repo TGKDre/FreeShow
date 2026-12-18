@@ -105,7 +105,7 @@ import { deleteCalendarEvents } from "../drawer/calendar/calendars"
 import { startOutputRecording, stopMediaRecorder } from "../drawer/live/recorder"
 import { playPauseGlobal } from "../drawer/timers/timers"
 import { addChords } from "../edit/scripts/chords"
-import { copyItemToSlides, deleteLinkedItemFromSlides, rearrangeItems, rearrangeStageItems } from "../edit/scripts/itemHelpers"
+import { alignEditItems, copyEditItemTextStyle, copyItemToSlides, deleteLinkedItemFromSlides, deselectAllEditItems, distributeEditItems, pasteEditItemTextStyle, rearrangeItems, rearrangeStageItems, selectAllEditItems } from "../edit/scripts/itemHelpers"
 import { getItemText, getSelectionRange } from "../edit/scripts/textStyle"
 import { clone, removeDuplicates, sortObjectNumbers } from "../helpers/array"
 import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../helpers/clipboard"
@@ -2057,6 +2057,27 @@ const clickActions = {
     backward_stage: () => rearrangeStageItems("backward"),
     to_back_stage: () => rearrangeStageItems("to_back"),
 
+    // ProPresenter canvas context menu (docs/pp-parity/propresenter-ui-inventory.md)
+    select_element: (obj: ObjData) => {
+        const index = Number(obj.contextElem?.dataset?.index)
+        if (isNaN(index)) return
+        activeEdit.update((a) => ({ ...a, items: [index] }))
+    },
+    copy_text_style: () => copyEditItemTextStyle(),
+    paste_text_style: () => pasteEditItemTextStyle(),
+    select_all_items: () => selectAllEditItems(),
+    deselect_all_items: () => deselectAllEditItems(),
+    bring_to_front: () => rearrangeItems("to_front"),
+    send_to_back: () => rearrangeItems("to_back"),
+    pp_align_left: () => alignEditItems("left"),
+    pp_align_center: () => alignEditItems("center"),
+    pp_align_right: () => alignEditItems("right"),
+    pp_align_top: () => alignEditItems("top"),
+    pp_align_middle: () => alignEditItems("middle"),
+    pp_align_bottom: () => alignEditItems("bottom"),
+    pp_distribute_evenly: () => distributeEditItems("evenly"),
+    pp_distribute_horizontally: () => distributeEditItems("horizontal"),
+    pp_distribute_vertically: () => distributeEditItems("vertical"),
     // formats
     find_replace: (obj: ObjData) => {
         popupData.set(obj)

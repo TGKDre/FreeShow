@@ -311,3 +311,28 @@ Gaps that this capture makes explicit (none of these exist in the fork yet unles
 
 Priority order for the wiring work: (1) context menus, (2) inspector tabs, (3) menu bar and
 shortcuts, (4) Settings window skeleton with General / Screens / Network first.
+
+## 8. Wiring status (updated as items land)
+
+### Canvas (editor item) context menu: DONE (first slice)
+
+`edit_box` in `contextMenus.ts` now follows ProPresenter's order and wording:
+
+| ProPresenter item | Grace City Presenter item id | Behaviour |
+| --- | --- | --- |
+| Select Element | `select_element` | Selects the item that was right-clicked |
+| Cut / Copy / Paste / Duplicate / Delete | `cut` `copy` `paste` `duplicate` `delete` | Existing FreeShow clipboard actions |
+| Copy Text Style (Alt+Shift+C) | `copy_text_style` | Stores the item's style minus geometry (`top/left/width/height`) |
+| Paste Text Style (Alt+Shift+V) | `paste_text_style` | Applies the stored style to the selected item(s), keeping their position |
+| Select All (Ctrl+A) / Deselect All (Ctrl+Shift+D) | `select_all_items` `deselect_all_items` | Selects every item on the active slide or clears the item selection |
+| Bring to Front (Ctrl+Shift+F) / Send to Back (Ctrl+Shift+B) | `bring_to_front` `send_to_back` | Layer order (same as FreeShow `rearrangeItems`) |
+| Align: Left, Center, Right, Top, Middle, Bottom | `pp_align_*` | Aligns selected item(s) to the 1920x1080 slide edges/centre |
+| Distribute Evenly / Horizontally / Vertically | `pp_distribute_*` | Needs 3 or more selected items; centres or equal gaps |
+
+FreeShow extras (Dynamic values, item actions, bind, Format, Transition) stay below a separator
+after the ProPresenter block. Labels live under a new `pp` section in `public/lang/en.json`.
+Align/Distribute submenu item names were scraped from the live ProPresenter canvas menu.
+
+Still to wire from the canvas menu (need new item properties, not yet in FreeShow): Add Text,
+Edit Text in Overlay Mode, Edit Media, Make Editable, Hide, Lock.
+Next: cue list context menu, presentation editor inspector tabs, menu bar, Settings window.

@@ -1885,5 +1885,25 @@
         "confidence_highest": "If confident",
         "confidence_high": "If high confidence",
         "confidence_medium": "If medium confidence"
+    },
+    "pp": {
+        "select_element": "Select Element",
+        "copy_text_style": "Copy Text Style",
+        "paste_text_style": "Paste Text Style",
+        "select_all": "Select All",
+        "deselect_all": "Deselect All",
+        "bring_to_front": "Bring to Front",
+        "send_to_back": "Send to Back",
+        "align": "Align",
+        "left": "Left",
+        "center": "Center",
+        "right": "Right",
+        "top": "Top",
+        "middle": "Middle",
+        "bottom": "Bottom",
+        "distribute": "Distribute",
+        "distribute_evenly": "Distribute Evenly",
+        "distribute_horizontally": "Distribute Horizontally",
+        "distribute_vertically": "Distribute Vertically"
     }
 }

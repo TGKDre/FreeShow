@@ -186,6 +186,25 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     forward_stage: { label: "actions.forward", icon: "up", iconColor: "#93f190" },
     backward_stage: { label: "actions.backward", icon: "down", iconColor: "#93f190" },
     to_back_stage: { label: "actions.to_back", icon: "to_back", iconColor: "#93f190" },
+    // ProPresenter canvas context menu (docs/pp-parity/propresenter-ui-inventory.md)
+    select_element: { label: "pp.select_element" },
+    copy_text_style: { label: "pp.copy_text_style", shortcuts: ["Alt+Shift+C"] },
+    paste_text_style: { label: "pp.paste_text_style", shortcuts: ["Alt+Shift+V"] },
+    select_all_items: { label: "pp.select_all", shortcuts: ["Ctrl+A"] },
+    deselect_all_items: { label: "pp.deselect_all", shortcuts: ["Ctrl+Shift+D"] },
+    bring_to_front: { label: "pp.bring_to_front", icon: "to_front", iconColor: "#93f190", shortcuts: ["Ctrl+Shift+F"] },
+    send_to_back: { label: "pp.send_to_back", icon: "to_back", iconColor: "#93f190", shortcuts: ["Ctrl+Shift+B"] },
+    pp_align: { label: "pp.align", items: ["pp_align_left", "pp_align_center", "pp_align_right", "SEPARATOR", "pp_align_top", "pp_align_middle", "pp_align_bottom"] },
+    pp_align_left: { label: "pp.left" },
+    pp_align_center: { label: "pp.center" },
+    pp_align_right: { label: "pp.right" },
+    pp_align_top: { label: "pp.top" },
+    pp_align_middle: { label: "pp.middle" },
+    pp_align_bottom: { label: "pp.bottom" },
+    pp_distribute: { label: "pp.distribute", items: ["pp_distribute_evenly", "pp_distribute_horizontally", "pp_distribute_vertically"] },
+    pp_distribute_evenly: { label: "pp.distribute_evenly" },
+    pp_distribute_horizontally: { label: "pp.distribute_horizontally" },
+    pp_distribute_vertically: { label: "pp.distribute_vertically" },
     // MEDIA
     preview: { label: "main.open", icon: "eye", iconColor: "#ffc3d3" },
     play: { label: "media.play", icon: "play", iconColor: "#7d81ff" },
@@ -418,7 +437,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
 
     // EDIT
     arrange_item: ["copy_item_to_all", "copy_item_to_following", "delete_item_from_other", "delete_item_from_following"],
-    edit_box: ["GROUP_dynamic", "item_actions", "item_bind_to", "format", "rearrange", "transition", "SEPARATOR", "duplicate", "delete"], // "copy", "paste" (shortcut or top menubar) // "GROUP_duplicate_delete"
+    edit_box: ["select_element", "SEPARATOR", "cut", "copy", "paste", "duplicate", "delete", "SEPARATOR", "copy_text_style", "paste_text_style", "SEPARATOR", "select_all_items", "deselect_all_items", "SEPARATOR", "bring_to_front", "send_to_back", "SEPARATOR", "pp_align", "pp_distribute", "SEPARATOR", "GROUP_dynamic", "item_actions", "item_bind_to", "format", "transition"], // "copy", "paste" (shortcut or top menubar) // "GROUP_duplicate_delete"
     editbox_text: ["text_copy", "text_cut", "text_paste", "text_select_all", "SEPARATOR", "insert_virtual_break"],
     effect_item: ["hide", "SEPARATOR", "duplicate", "delete"],
     scene_overlay: ["GROUP_edit", "hide", "SEPARATOR", "delete"],

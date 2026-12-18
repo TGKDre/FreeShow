@@ -289,6 +289,151 @@ export function rearrangeItems(type: string, startIndex: number = get(activeEdit
     refreshEditSlide.set(true)
 }
 
+// ----- ProPresenter parity: item alignment, distribution and text style clipboard -----
+// The ProPresenter canvas context menu exposes Align (left/center/right/top/middle/bottom),
+// Distribute (evenly/horizontally/vertically), Select All / Deselect All and a text style clipboard.
+// FreeShow stores item geometry as px in the 1920x1080 slide style string, so these all work on style.
+
+const PP_CANVAS_WIDTH = 1920
+const PP_CANVAS_HEIGHT = 1080
+const ITEM_GEOMETRY_KEYS = ["top", "left", "width", "height"]
+let copiedTextStyle: Record<string, string> | null = null
+
+function styleStringToMap(style: string | undefined): Record<string, string> {
+    return { ...(getStyles(style) as Record<string, string>) }
+}
+function styleMapToString(map: Record<string, string>) {
+    return Object.entries(map).reduce((acc, [k, v]) => acc + `${k}:${v};`, "")
+}
+function itemBoxFromMap(map: Record<string, string>) {
+    const num = (key: string) => parseFloat(map[key]) || 0
+    return { left: num("left"), top: num("top"), width: num("width"), height: num("height") }
+}
+function saveEditItems(items: Item[], override: string) {
+    const ae = get(activeEdit)
+    if (!items?.length) return
+    if (!ae.id) {
+        const ref = getLayoutRef() as any
+        const slideId = ref[ae.slide!]?.id
+        if (!slideId) return
+        history({ id: "UPDATE", newData: { data: items, key: "slides", dataIsArray: true, keys: [slideId], subkey: "items" }, oldData: { id: get(activeShow)?.id }, location: { page: "edit", id: "show_key", override } })
+    } else {
+        // overlay, template
+        history({ id: "UPDATE", newData: { data: items, key: "items" }, oldData: { id: ae.id }, location: { page: "edit", id: ae.type, override } })
+    }
+    refreshEditSlide.set(true)
+}
+function getSelectedItemIndexes() {
+    const count = getEditItems().length
+    return (get(activeEdit).items || []).filter((i) => i >= 0 && i < count)
+}
+
+export function selectAllEditItems(): boolean {
+    const count = getEditItems().length
+    if (!count) return false
+    activeEdit.update((a) => ({ ...a, items: Array.from({ length: count }, (_, i) => i) }))
+    return true
+}
+export function deselectAllEditItems() {
+    activeEdit.update((a) => ({ ...a, items: [] }))
+}
+
+export function copyEditItemTextStyle(): boolean {
+    const indexes = getSelectedItemIndexes()
+    if (!indexes.length) return false
+    const index = indexes[indexes.length - 1]
+    const item = getEditItems()[index]
+    if (!item?.lines) return false
+    const map = styleStringToMap(item.style)
+    ITEM_GEOMETRY_KEYS.forEach((key) => delete map[key])
+    copiedTextStyle = map
+    return true
+}
+export function pasteEditItemTextStyle(): boolean {
+    if (!copiedTextStyle) return false
+    const indexes = getSelectedItemIndexes()
+    if (!indexes.length) return false
+    const items = getEditItems()
+    for (const index of indexes) {
+        const item = items[index]
+        if (!item?.lines) continue
+        const map = styleStringToMap(item.style)
+        // keep the target geometry, take the copied text formatting
+        Object.entries(copiedTextStyle).forEach(([k, v]) => (map[k] = v))
+        items[index] = { ...item, style: styleMapToString(map) }
+    }
+    saveEditItems(items, "paste_text_style")
+    return true
+}
+
+export function alignEditItems(where: "left" | "center" | "right" | "top" | "middle" | "bottom"): boolean {
+    const indexes = getSelectedItemIndexes()
+    if (!indexes.length) return false
+    const items = getEditItems()
+    for (const index of indexes) {
+        const item = items[index]
+        if (!item?.style) continue
+        const map = styleStringToMap(item.style)
+        const box = itemBoxFromMap(map)
+        if (where === "left") map.left = "0px"
+        else if (where === "center") map.left = `${Math.round((PP_CANVAS_WIDTH - box.width) / 2)}px`
+        else if (where === "right") map.left = `${Math.round(PP_CANVAS_WIDTH - box.width)}px`
+        else if (where === "top") map.top = "0px"
+        else if (where === "middle") map.top = `${Math.round((PP_CANVAS_HEIGHT - box.height) / 2)}px`
+        else if (where === "bottom") map.top = `${Math.round(PP_CANVAS_HEIGHT - box.height)}px`
+        items[index] = { ...item, style: styleMapToString(map) }
+    }
+    saveEditItems(items, `align_${where}`)
+    return true
+}
+
+export function distributeEditItems(mode: "evenly" | "horizontal" | "vertical"): boolean {
+    const indexes = getSelectedItemIndexes()
+    if (indexes.length < 3) return false
+    const items = getEditItems()
+    const entries = indexes
+        .map((index) => {
+            const item = items[index]
+            if (!item?.style) return null
+            return { index, map: styleStringToMap(item.style), box: itemBoxFromMap(styleStringToMap(item.style)) }
+        })
+        .filter(Boolean) as { index: number; map: Record<string, string>; box: ReturnType<typeof itemBoxFromMap> }[]
+    if (entries.length !== indexes.length || entries.length < 3) return false
+
+    const isHorizontal = mode !== "vertical"
+    const posKey = isHorizontal ? "left" : "top"
+    const sizeKey = isHorizontal ? "width" : "height"
+
+    if (mode === "horizontal" || mode === "vertical") {
+        // equal spacing between centers, keeping the outermost items fixed
+        entries.sort((a, b) => a.box[posKey] + a.box[sizeKey] / 2 - (b.box[posKey] + b.box[sizeKey] / 2))
+        const first = entries[0].box[posKey] + entries[0].box[sizeKey] / 2
+        const last = entries[entries.length - 1].box[posKey] + entries[entries.length - 1].box[sizeKey] / 2
+        const step = (last - first) / (entries.length - 1)
+        entries.forEach((entry, i) => {
+            if (i === 0 || i === entries.length - 1) return
+            const center = first + step * i
+            entry.map[posKey] = `${Math.round(center - entry.box[sizeKey] / 2)}px`
+        })
+    } else {
+        // "Distribute Evenly": equal gaps between item edges across the whole span
+        entries.sort((a, b) => a.box[posKey] - b.box[posKey])
+        const start = entries[0].box[posKey]
+        const end = entries[entries.length - 1].box[posKey] + entries[entries.length - 1].box[sizeKey]
+        const totalSize = entries.reduce((acc, e) => acc + e.box[sizeKey], 0)
+        const gap = (end - start - totalSize) / (entries.length - 1)
+        let cursor = start
+        entries.forEach((entry, i) => {
+            if (i > 0 && i < entries.length - 1) entry.map[posKey] = `${Math.round(cursor)}px`
+            cursor += entry.box[sizeKey] + gap
+        })
+    }
+
+    entries.forEach((entry) => (items[entry.index] = { ...items[entry.index], style: styleMapToString(entry.map) }))
+    saveEditItems(items, `distribute_${mode}`)
+    return true
+}
+
 export function rearrangeStageItems(type: string, itemId: string = get(activeStage).items[0]) {
     let items = getSortedStageItems()
     if (!items?.length || !itemId) return
