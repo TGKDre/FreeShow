@@ -1,6 +1,6 @@
 import { get } from "svelte/store"
 import { uid } from "uid"
-import type { Item, Layout, Line, Slide, SlideData, Timeline } from "../../types/Show"
+import type { Item, Layout, Line, Show, Slide, SlideData, Timeline } from "../../types/Show"
 import { DEFAULT_ITEM_STYLE } from "../components/edit/scripts/itemHelpers"
 import { getExtension, getFileName, getMediaType } from "../components/helpers/media"
 import { checkName, getGlobalGroup, initializeMetadata, newSlide } from "../components/helpers/show"
@@ -74,6 +74,7 @@ function importFile({ content, name, extension }: ImportFile, categoryId: string
     show.layouts = {}
     show.media = converted.media || {}
     show.meta = buildMetadata(song)
+    Object.assign(show, buildPresentationMetadata(song))
 
     applyLayouts(show, converted.layouts, layoutId, song["@notes"] || "")
 
@@ -126,6 +127,25 @@ function buildMetadata(song: any) {
         CCLI: song["@CCLISongNumber"] || song.ccli?.songNumber,
         year: song["@CCLICopyrightYear"] || song.ccli?.copyrightYear
     })
+}
+
+// ProPresenter Presentation.CCLI + music_key, kept as optional Show fields for the Presentation tab
+function buildPresentationMetadata(song: any): Partial<Show> {
+    const values: Partial<Record<keyof Show, any>> = {
+        songTitle: song["@CCLISongTitle"] || song.ccli?.songTitle,
+        songCredits: song["@CCLIArtistCredits"] || song.ccli?.artistCredits || song.ccli?.artist_credits,
+        songAuthor: song["@CCLIAuthor"] || song.ccli?.author || song.author,
+        songPublisher: song["@CCLIPublisher"] || song.ccli?.publisher,
+        songCopyrightYear: song["@CCLICopyrightYear"] || song.ccli?.copyrightYear,
+        ccliNumber: song["@CCLISongNumber"] || song.ccli?.songNumber,
+        musicKey: song["@musicKey"] || song.music_key || song.musicKey || song.music?.user_music_key || song.music?.userMusicKey
+    }
+
+    const cleaned: Record<string, string> = {}
+    Object.entries(values).forEach(([key, value]) => {
+        if (value) cleaned[key] = String(value)
+    })
+    return cleaned as Partial<Show>
 }
 
 function applyLayouts(show: any, layouts: any[], defaultLayoutId: string, notes: string) {

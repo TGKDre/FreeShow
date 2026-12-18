@@ -647,3 +647,47 @@ Unverified:
 - Label and badge layout at very narrow columns was not visually checked.
 - Modifier names such as Cmd or Command, and multi character key names such as Space or Enter,
   are not parsed.
+
+### Presentation (song) metadata tab
+
+The editor right inspector (`EditTools.svelte`) has a new `presentation` tab (label key
+`pp.presentation`, icon `info`) rendered by `src/frontend/components/edit/tools/PresentationStyle.svelte`.
+It edits the ProPresenter `Presentation` song metadata on the open show. The tab is disabled and
+skipped when no show is open (no `activeShow` id) or while editing a template or overlay.
+
+Fields, all stored as optional additive string properties on `Show` in `src/types/Show.ts`, so
+saved shows without them load unchanged:
+
+- `songTitle` (`pp.song_title`, "Song Title"): ProPresenter `ccli.song_title`.
+- `songAuthor` (`pp.song_author`, "Song Author"): ProPresenter `ccli.author`.
+- `songCredits` (`pp.song_credits`, "Credits"): ProPresenter `ccli.artist_credits`.
+- `songPublisher` (`pp.song_publisher`, "Publisher"): ProPresenter `ccli.publisher`.
+- `songCopyrightYear` (`pp.song_copyright_year`, "Copyright Year"): ProPresenter `ccli.copyright_year`.
+- `ccliNumber` (`pp.ccli_song_number`, "CCLI Song Number"): ProPresenter `ccli.song_number`.
+- `musicKey` (`pp.music_key`, "Music Key"): ProPresenter `music_key` (`Presentation.Music` user key as fallback on import).
+
+Each input writes through the normal history helper on `location: { page: "edit", id: "show_key" }`
+with `key: <show field>` and `data: <value>` (the same `UPDATE` / `show_key` path used by
+`Metadata.svelte` and `Rename.svelte`), so every edit is undoable and marks the show modified via
+the `show_key` updater. Fields read only from the new top-level `Show` properties; nothing here is
+projected or substituted.
+
+The ProPresenter importer (`src/frontend/converters/propresenter.ts`, `buildPresentationMetadata`)
+now fills these fields from the same `Presentation.CCLI` / `music_key` source it already used for
+`show.meta`, so imported songs show their metadata in the tab. Existing `show.meta` keys are
+unchanged.
+
+Existing `Show.meta` already covers the same values (title, author, publisher, year, CCLI, and a
+`key` slot) for the show tools Metadata panel, and notes live on `Layout.notes` and `Slide.notes`
+while `chordChart` lives on `Slide`, so no duplicate notes or chord chart fields were added to
+`Show`.
+
+Still not done:
+
+- No CCLI/display output: these fields are not part of any output, stage, or metadata slide
+  template yet, and ProPresenter's `ccli.display` toggle has no equivalent.
+- `musicKey` is not consumed by the chord transpose or chord display features.
+- No autofill from show name or quick access number in this tab (the show tools Metadata panel has
+  that separately), and no CCLI number validation or formatting.
+- Presentation-level `notes` and `chord_chart` from `presentation.proto` are not added to `Show`;
+  notes remain per layout/slide and chord chart per slide.
