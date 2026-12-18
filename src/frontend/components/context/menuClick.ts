@@ -141,6 +141,35 @@ function getCueItems(sel: Selected | null) {
     return sel.data.filter((a: any) => a?.id) as any[]
 }
 
+// apply an update to the selected cue refs in the active project (or template) through history
+function updateProjectCues(obj: ObjData, updateCue: (cue: any) => boolean) {
+    const cues = getCueItems(obj.sel)
+    if (!cues.length) return
+
+    const isTemplate = !!get(editingProjectTemplate)
+    const projectId = isTemplate ? get(editingProjectTemplate) : get(activeProject)
+    const project = projectId ? (isTemplate ? get(projectTemplates) : get(projects))[projectId] : null
+    if (!projectId || !project?.shows) return
+
+    const projectShows = clone(project.shows)
+    let changed = false
+
+    cues.forEach((cue: any) => {
+        let index = cue.index
+        if (projectShows[index]?.id !== cue.id) index = projectShows.findIndex((a: any) => a.id === cue.id)
+        if (index === -1 || !projectShows[index]) return
+        if (updateCue(projectShows[index])) changed = true
+    })
+    if (!changed) return
+
+    history({
+        id: "UPDATE",
+        newData: { key: "shows", data: projectShows },
+        oldData: { id: projectId },
+        location: { page: "show", id: isTemplate ? "project_template" : "project_ref" }
+    })
+}
+
 export function menuClick(id: string, enabled = true, menu: ContextMenuItem | null = null, contextElem: HTMLElement | null = null, actionItem: HTMLElement | null = null, sel: Selected | null = null) {
     if (!clickActions[id]) return console.error("MISSING CONTEXT: ", id)
 
@@ -2106,6 +2135,35 @@ const clickActions = {
         if (get(drawer).height <= 40) drawer.set({ height: get(drawer).stored || 300, stored: null })
     },
     // ProPresenter cue list context menu
+    pp_hide_item: (obj: ObjData) => {
+        updateProjectCues(obj, (cue) => {
+            if (cue.hidden) return false
+            cue.hidden = true
+            return true
+        })
+    },
+    pp_unhide_item: (obj: ObjData) => {
+        updateProjectCues(obj, (cue) => {
+            if (!cue.hidden) return false
+            delete cue.hidden
+            return true
+        })
+    },
+    pp_show_hidden: () => {
+        special.update((a) => {
+            a.showHidden = !a.showHidden
+            return a
+        })
+    },
+    pp_destination: (obj: ObjData) => {
+        const targetId = obj.menu?.id
+        if (!targetId) return
+        updateProjectCues(obj, (cue) => {
+            if (cue.destination === targetId) return false
+            cue.destination = targetId
+            return true
+        })
+    },
     pp_add_to: (obj: ObjData) => {
         const cues = getCueItems(obj.sel)
         const targetId = obj.menu?.id

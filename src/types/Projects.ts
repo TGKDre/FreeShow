@@ -35,6 +35,9 @@ export interface ProjectShowRef extends ShowRef {
     providerItemId?: string // the content provider item this was imported from
     providerHash?: string // hash of the cloud provider item when last synced
     played?: boolean
+    hidden?: boolean // ProPresenter cue "Hide Item" (hidden_ / isHiddenInPreview)
+    linkDisabled?: boolean // ProPresenter cue linkDisabled: cue points at a live item that is unlinked
+    destination?: string // ProPresenter destinationGroupId: target project/playlist id for this cue
 }
 
 export interface ShowRef {

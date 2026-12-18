@@ -384,10 +384,28 @@ Rename, Mark played and Private remain in a trailing fork group.
 
 Left out because the fork has no real backing:
 
-- Hide Item: no hidden flag on `ProjectShowRef`.
-- Destination: no per-cue output destination; output bindings live on slides.
 - Resize: no cue resize/scale state.
 - Reflow: no reflow editor workspace in the fork.
+
+### Cue model: hidden, destination, link state
+
+`ProjectShowRef` now carries the recovered ProPresenter cue fields from
+`docs/pp-parity/pp-model-schema.md` as optional properties: `hidden` (`hidden_` / `isHiddenInPreview`),
+`linkDisabled` (`linkDisabled_`) and `destination` (`destinationGroupId`). They are optional so existing
+saved projects load unchanged; nothing is defaulted or migrated.
+
+- Hide Item / Unhide Item: `pp.hide_item` sets `hidden: true` on the selected cue refs, `pp.unhide_item`
+  clears it, both through the history UPDATE path on the active project's `shows` (or template). Hide is
+  hidden when every selected cue is already hidden; Unhide only shows when a hidden cue is selected.
+- Show Hidden Items (`pp.show_hidden`): toggles the `special.showHidden` flag. By default hidden cues are
+  left out of the project cue list; when the flag is on they reappear dimmed so Unhide Item can reach them.
+- Playback: next/previous project cue navigation (`getProjectIndex` in `showActions.ts`) and the
+  `show_name` / `show_name_next` dynamic values skip hidden cues unless `showHidden` is on.
+- Destination (`pp.destination`): submenu lists every project/playlist sorted by name (the cue's current
+  `destination` is checked) and writes the chosen project id string to `destination` on the selected cues.
+  It is stored informationally until multi-screen output routing exists.
+- `linkDisabled` is modelled in the type only; no UI writes it yet (the fork has no live-item link state
+  on cues).
 
 ### Settings window: DONE (first slice)
 

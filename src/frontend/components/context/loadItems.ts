@@ -108,6 +108,21 @@ const loadActions = {
         if (!items.length) return [{ label: "empty.general", disabled: true }]
         return items
     },
+    pp_destination: () => {
+        const sel = get(selected)
+        if (sel.id !== "show") return []
+        const currentDestination = (sel.data?.[0] as any)?.destination || ""
+        const projectItems = sortByName(keysToID(get(projects)).filter((a) => !!a.id))
+        const items: (ContextMenuItem | "SEPARATOR")[] = projectItems.map((a) => ({
+            id: a.id,
+            label: a.name || "main.unnamed",
+            translate: !a.name,
+            icon: "project",
+            enabled: a.id === currentDestination
+        }))
+        if (!items.length) return [{ label: "empty.general", disabled: true }]
+        return items
+    },
     pp_arrangement: () => {
         const sel = get(selected)
         if (sel.id !== "show") return []

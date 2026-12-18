@@ -73,18 +73,23 @@ import { _show } from "./shows"
 import { addZero, getMonthName, getWeekday, joinTime, joinTimeBig, secondsToTime } from "./time"
 import { stopTimers } from "./timerTick"
 
+// hidden cues are skipped by next/previous navigation unless "Show Hidden Items" is on
+function isHiddenCue(item: ProjectShowRef | undefined) {
+    return !!item?.hidden && !get(special).showHidden
+}
+
 const getProjectIndex = {
     next: (index: number | null, items: ProjectShowRef[]) => {
         // change active show in project
-        if (index === null) return 0
-        index = items.findIndex((_a, i) => i - 1 === index)
-        return index === null || index < 0 ? null : index
+        let i = index === null ? 0 : index + 1
+        while (i < items.length && isHiddenCue(items[i])) i++
+        return i < items.length ? i : null
     },
     previous: (index: number | null, items: ProjectShowRef[]) => {
         // change active show in project
-        if (index === null) return items.length - 1
-        index = items.findIndex((_a, i) => i + 1 === index)
-        return index === null || index < 0 ? null : index
+        let i = index === null ? items.length - 1 : index - 1
+        while (i >= 0 && (isHiddenCue(items[i]) || !items[i])) i--
+        return i >= 0 ? i : null
     }
 }
 
@@ -1240,13 +1245,13 @@ const dynamicValues = {
         const projectItems = get(projects)[projectRef?.id || ""]?.shows || []
         let currentIndex = projectRef?.index ?? 0
         currentIndex -= projectItems.slice(0, currentIndex).reduce((count, a) => (a?.type === "section" ? count + 1 : count), 0)
-        const filteredProjectItems = projectItems.filter((a) => a && a.type !== "section")
+        const filteredProjectItems = projectItems.filter((a) => a && a.type !== "section" && !isHiddenCue(a))
         const targetShowId = filteredProjectItems[currentIndex + offset]?.id
         if (targetShowId && !get(shows)[targetShowId] && isOutputWindow()) requestShowsData()
         return get(shows)[targetShowId]?.name || ""
     },
     show_name_next: ({ projectRef }) => {
-        const nextShowId = get(projects)[projectRef?.id]?.shows?.find((a, i) => a && a.type !== "section" && i > projectRef.index)?.id
+        const nextShowId = get(projects)[projectRef?.id]?.shows?.find((a, i) => a && a.type !== "section" && !isHiddenCue(a) && i > projectRef.index)?.id
         if (nextShowId && !get(shows)[nextShowId] && isOutputWindow()) requestShowsData()
         return get(shows)[nextShowId ?? -1]?.name || ""
     }, // DEPRECATED

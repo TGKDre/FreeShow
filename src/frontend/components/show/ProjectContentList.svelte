@@ -122,16 +122,17 @@
     $: projectSelectData = projectItemsList.map((show, index) => (typeof show === "object" ? { ...show, name: show.name || removeExtension(getFileName(show.id)), index } : null))
 
     let splittedProjectsList: { color: string; items: ProjectShowRef[] }[] = []
-    $: if (projectItemsList) splitProjectItemsToSections()
-    function splitProjectItemsToSections() {
+    $: showHidden = !!$special.showHidden
+    $: if (projectItemsList) splitProjectItemsToSections(showHidden)
+    function splitProjectItemsToSections(settingShowHidden: boolean) {
         splittedProjectsList = []
 
-        projectItemsList.forEach((a, index) => {
-            // Cannot create property 'index' on string 'uid'
-            if (typeof a !== "object") return
+        // hidden cues stay out of the cue list unless "Show Hidden Items" is on; keep their project index
+        const visible = projectItemsList.map((a, index) => ({ a, index })).filter(({ a }) => typeof a === "object" && (!a.hidden || settingShowHidden))
 
-            const previousItem = projectItemsList[index - 1]
-            const nextItem = projectItemsList[index + 1]
+        visible.forEach(({ a, index }, visibleIndex) => {
+            const previousItem = visible[visibleIndex - 1]?.a
+            const nextItem = visible[visibleIndex + 1]?.a
 
             let previousType = previousItem?.type || "show"
             let currentType = a.type || "show"
@@ -143,7 +144,7 @@
 
             if (!splittedProjectsList.at(-1)) newSection()
             else if (currentType === "section" && (a.color || previousType === "section" || nextType === "section")) newSection()
-            else if (currentType !== "section" && previousType !== "section" && projectItemsList[index - 2]?.type !== "section" && currentType !== previousType) {
+            else if (currentType !== "section" && previousType !== "section" && visible[visibleIndex - 2]?.a?.type !== "section" && currentType !== previousType) {
                 if (splittedProjectsList.at(-1)?.color === "") newSection()
                 else splittedProjectsList.at(-1)!.items.push({ type: "DIVIDER", id: "" })
             }
@@ -344,7 +345,7 @@
                                             {/if}
                                         </MaterialButton>
                                     {:else}
-                                        <ShowButton id={show.id} {show} {index} class={projectReadOnly ? "" : `context #${isProviderProject ? `provider_item${providerLink ? "" : "_unlinked"}` : `project_${getContextMenuId(show.type)}`}`} style={borderRadiusStyle} icon isProject />
+                                        <ShowButton id={show.id} {show} {index} class={projectReadOnly ? "" : `context #${isProviderProject ? `provider_item${providerLink ? "" : "_unlinked"}` : `project_${getContextMenuId(show.type)}`} ${show.hidden ? "hiddenCue" : ""}`} style={borderRadiusStyle} icon isProject />
                                     {/if}
                                 </SelectElem>
                             {/if}
@@ -558,6 +559,10 @@
 
     .listSection :global(button) {
         outline-offset: -2px;
+    }
+
+    .list :global(button.hiddenCue) {
+        opacity: 0.45;
     }
 
     .list :global(.section) {

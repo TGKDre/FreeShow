@@ -206,8 +206,12 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     pp_distribute_horizontally: { label: "pp.distribute_horizontally" },
     pp_distribute_vertically: { label: "pp.distribute_vertically" },
     // ProPresenter cue list context menu
+    pp_hide_item: { label: "pp.hide_item", icon: "hide" },
+    pp_unhide_item: { label: "pp.unhide_item", icon: "eye" },
+    pp_show_hidden: { label: "pp.show_hidden" },
     pp_add_to: { label: "pp.add_to", icon: "add", items: ["LOAD_pp_add_to"] },
     pp_arrangement: { label: "pp.arrangement", icon: "layout", items: ["LOAD_pp_arrangement"] },
+    pp_destination: { label: "pp.destination", icon: "outputs", items: ["LOAD_pp_destination"] },
     pp_edit_cue: { label: "pp.edit", icon: "edit", iconColor: "#97c7ff" },
     pp_show_in_library: { label: "pp.show_in_library", icon: "shows" },
     pp_export_bundle: { label: "pp.export_bundle", icon: "export" },
@@ -390,7 +394,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     project_player: ["remove"],
     // "delete" removed as too many users thought it just removed the show from the project
     // "duplicate" removed as it was people did not get that it only duplicated the reference in project, and not the entire show (keyboard / menu bar shortcuts can be used)
-    project_show: ["pp_add_to", "pp_arrangement", "pp_edit_cue", "SEPARATOR", "copy", "paste", "remove", "duplicate", "SEPARATOR", "pp_show_in_library", "pp_export_bundle", "pp_export_images", "SEPARATOR", "GROUP_rename_only", "mark_played", "private"], // ProPresenter cue list order; unsupported items omitted
+    project_show: ["pp_hide_item", "pp_unhide_item", "pp_show_hidden", "pp_add_to", "pp_arrangement", "pp_destination", "pp_edit_cue", "SEPARATOR", "copy", "paste", "remove", "duplicate", "SEPARATOR", "pp_show_in_library", "pp_export_bundle", "pp_export_images", "SEPARATOR", "GROUP_rename_only", "mark_played", "private"], // ProPresenter cue list order; unsupported items omitted
     project_show_placeholder: ["remove"],
     project_show_placeholder_template: ["GROUP_rename_only", "remove"],
     provider_item: ["GROUP_rename_only", "link_provider", "unlink_provider", "SEPARATOR", "remove", "SEPARATOR", "mark_played", "private"],

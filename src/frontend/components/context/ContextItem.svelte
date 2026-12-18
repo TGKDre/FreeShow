@@ -419,6 +419,17 @@
             menu.iconColor = isPlayed ? "var(--secondary)" : "var(--text)"
             enabled = isPlayed
         },
+        pp_hide_item: () => {
+            const cues = Array.isArray($selected.data) ? ($selected.data as any[]) : []
+            if (!cues.length || cues.every((a) => a?.hidden)) hide = true
+        },
+        pp_unhide_item: () => {
+            const cues = Array.isArray($selected.data) ? ($selected.data as any[]) : []
+            if (!cues.some((a) => a?.hidden)) hide = true
+        },
+        pp_show_hidden: () => {
+            enabled = !!$special.showHidden
+        },
         // bind_item: () => {
         //     if (item is bound) enabled = true
         // }

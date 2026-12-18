@@ -1934,6 +1934,10 @@
         "edit": "Edit",
         "show_in_library": "Show in Library",
         "export_bundle": "Export as Bundle...",
-        "export_images": "Export as Images..."
+        "export_images": "Export as Images...",
+        "hide_item": "Hide Item",
+        "unhide_item": "Unhide Item",
+        "show_hidden": "Show Hidden Items",
+        "destination": "Destination"
     }
 }
