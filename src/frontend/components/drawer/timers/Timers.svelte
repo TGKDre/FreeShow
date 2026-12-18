@@ -79,9 +79,22 @@
         if (onlyPlaying) openDrawer("timer")
     }
 
+    function setTimerOverflow(id: string, value: boolean) {
+        timers.update((a) => {
+            if (!a[id]) return a
+            a[id].overflow = value
+            return a
+        })
+    }
+
+    function onOverflowChange(e: Event, id: string) {
+        const input = e.currentTarget as HTMLInputElement
+        setTimerOverflow(id, input.checked)
+    }
+
     const timerTypeNames = {
-        counter: "timer.from_to",
-        clock: "timer.to_time",
+        counter: "pp.countdown_timer",
+        clock: "pp.countdown_to_time",
         event: "timer.to_event",
         pco_live: "PCO Live"
     }
@@ -106,6 +119,9 @@
 
 {#if filteredTimers.length}
     <div class="timers context #timers{readOnly ? '_readonly' : ''}" style={onlyPlaying ? "" : "padding-bottom: 60px;"}>
+        {#if !onlyPlaying}
+            <h2 class="timers-title"><T id="pp.timers" /></h2>
+        {/if}
         {#each filteredTimers as timer, i}
             {@const isReadOnly = readOnly || timer.tags?.some((tagId) => profile[tagId] === "read")}
             {@const title = timer.type === filteredTimers[i - 1]?.type ? "" : timer.type}
@@ -113,6 +129,7 @@
             {@const isPlaying = timer.type !== "counter" || $activeTimers.find((a) => a.id === timer.id && a.paused !== true)}
             {@const startTime = timer.startDynamic !== undefined ? (getTimerDynamicValue(timer.startDynamic) ?? 0) : timer.start || 0}
             {@const endTime = timer.endDynamic !== undefined ? (getTimerDynamicValue(timer.endDynamic) ?? 0) : timer.end || 0}
+            {@const isCountdown = startTime > endTime}
 
             {#if i === 0 && list.length}
                 <h5><T id="remote.project" /></h5>
@@ -121,56 +138,71 @@
             {/if}
 
             <SelectElem id="global_timer" data={timer} draggable={!onlyPlaying} selectable={!onlyPlaying}>
-                <div class:outline={!onlyPlaying && isActive} class:project={list.includes(timer.id)} class={onlyPlaying ? "" : `context #global_timer${isReadOnly ? "_readonly" : ""}`} style="display: flex;justify-content: space-between;padding: 3px;">
-                    <div style="display: flex;{onlyPlaying ? '' : 'width: 50%;'}">
-                        <Button disabled={isReadOnly || timer.type !== "counter"} on:click={() => playPauseGlobal(timer.id, timer)} title={translateText(isPlaying ? "media.pause" : "media.play")}>
-                            <Icon id={isPlaying ? "pause" : "play"} white={!isPlaying} />
-                        </Button>
-                        {#if !onlyPlaying}
-                            <p style="align-self: center;padding: 0 5px;{onlyPlaying ? '' : 'min-width: 100px;'}" data-title={timer.name}>
-                                {#if timer.name}
-                                    {timer.name}
-                                {:else}
-                                    <span style="opacity: 0.5;">
-                                        <T id="main.unnamed" />
+                <div class:outline={!onlyPlaying && isActive} class:project={list.includes(timer.id)} class={onlyPlaying ? "" : `context #global_timer${isReadOnly ? "_readonly" : ""}`} style="display: flex;flex-direction: column;justify-content: space-between;padding: 3px;">
+                    <div style="display: flex;justify-content: space-between;align-items: center;">
+                        <div style="display: flex;{onlyPlaying ? '' : 'width: 50%;'}">
+                            <Button disabled={isReadOnly || timer.type !== "counter"} on:click={() => playPauseGlobal(timer.id, timer)} title={translateText(isPlaying ? "pp.pause" : "pp.start")}>
+                                <Icon id={isPlaying ? "pause" : "play"} white={!isPlaying} />
+                            </Button>
+                            {#if !onlyPlaying}
+                                <p style="align-self: center;padding: 0 5px;{onlyPlaying ? '' : 'min-width: 100px;'}" data-title={timer.name}>
+                                    {#if timer.name}
+                                        {timer.name}
+                                    {:else}
+                                        <span style="opacity: 0.5;">
+                                            <T id="main.unnamed" />
+                                        </span>
+                                    {/if}
+                                </p>
+                                {#if timer.type === "counter"}
+                                    <span class="direction" style="align-self: center;font-size: 0.75em;opacity: 0.6;white-space: nowrap;">
+                                        <T id={isCountdown ? "pp.count_down" : "pp.count_up"} />
                                     </span>
                                 {/if}
-                            </p>
-                        {/if}
-                    </div>
+                            {/if}
+                        </div>
 
-                    {#if timer.type === "counter"}
-                        <Slider disabled={isReadOnly} style="background: var(--primary);align-self: center;margin: 0 10px;" on:input={(e) => updateActiveTimer(e, { id: timer.id }, timer)} on:mousedown={() => disableDragging.set(true)} value={getCurrentValue(timer, { id: timer.id }, $activeTimers)} min={Math.min(startTime, endTime)} max={Math.max(startTime, endTime)} invert={endTime < startTime} />
+                        {#if timer.type === "counter"}
+                            <Slider disabled={isReadOnly} style="background: var(--primary);align-self: center;margin: 0 10px;" on:input={(e) => updateActiveTimer(e, { id: timer.id }, timer)} on:mousedown={() => disableDragging.set(true)} value={getCurrentValue(timer, { id: timer.id }, $activeTimers)} min={Math.min(startTime, endTime)} max={Math.max(startTime, endTime)} invert={endTime < startTime} />
+                        {/if}
+
+                        <div style="display: flex;justify-content: end;flex-shrink: 0;{onlyPlaying ? '' : 'min-width: 220px;'}">
+                            <span style="display: flex;align-self: center;padding: 0 5px;" role="none" on:click={openTimers}>
+                                <Timer id={timer.id} {today} />
+                                <!-- {getTimes(list[active].timer.start, list[active].timer.format)} -->
+
+                                {#if timer.type === "counter" && endTime && endTime !== 0}
+                                    <span class="end" style="opacity: 0.6;font-size: 0.8em;align-self: center;margin-left: 5px;">
+                                        {joinTime(secondsToTime(endTime))}
+                                    </span>
+                                {/if}
+                            </span>
+
+                            {#if timer.type === "counter" && isActive}
+                                {@const currentVal = getCurrentValue(timer, { id: timer.id }, $activeTimers)}
+                                {@const minVal = Math.min(startTime, endTime)}
+                                {@const maxVal = Math.max(startTime, endTime)}
+                                {@const delta = currentVal < 60 ? 10 : 60}
+
+                                {#if !onlyPlaying}
+                                    <Button disabled={isReadOnly || currentVal >= maxVal} on:click={() => adjustTimer(delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "-10 sec" : "-1 min"}>{delta === 10 ? "-10s" : "-1m"}</Button>
+                                    <Button disabled={isReadOnly || currentVal <= minVal} on:click={() => adjustTimer(-delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "+10 sec" : "+1 min"}>{delta === 10 ? "+10s" : "+1m"}</Button>
+                                {/if}
+                            {/if}
+
+                            {#if timer.type === "counter" && !onlyPlaying}
+                                <Button on:click={() => resetTimer(timer.id)} title={translateText("pp.reset")} disabled={isReadOnly || !isActive}>
+                                    <T id="pp.reset" />
+                                </Button>
+                            {/if}
+                        </div>
+                    </div>
+                    {#if !onlyPlaying && timer.type === "counter"}
+                        <label class="overrun" title={translateText("pp.allows_overrun")}>
+                            <input type="checkbox" checked={!!timer.overflow} disabled={isReadOnly} on:change={(e) => onOverflowChange(e, timer.id)} />
+                            <span><T id="pp.allows_overrun" /></span>
+                        </label>
                     {/if}
-
-                    <div style="display: flex;justify-content: end;flex-shrink: 0;{onlyPlaying ? '' : 'min-width: 220px;'}">
-                        <span style="display: flex;align-self: center;padding: 0 5px;" role="none" on:click={openTimers}>
-                            <Timer id={timer.id} {today} />
-                            <!-- {getTimes(list[active].timer.start, list[active].timer.format)} -->
-
-                            {#if timer.type === "counter" && endTime && endTime !== 0}
-                                <span class="end" style="opacity: 0.6;font-size: 0.8em;align-self: center;margin-left: 5px;">
-                                    {joinTime(secondsToTime(endTime))}
-                                </span>
-                            {/if}
-                        </span>
-
-                        {#if timer.type === "counter" && isActive}
-                            {@const currentVal = getCurrentValue(timer, { id: timer.id }, $activeTimers)}
-                            {@const minVal = Math.min(startTime, endTime)}
-                            {@const maxVal = Math.max(startTime, endTime)}
-                            {@const delta = currentVal < 60 ? 10 : 60}
-
-                            {#if !onlyPlaying}
-                                <Button disabled={isReadOnly || currentVal >= maxVal} on:click={() => adjustTimer(delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "-10 sec" : "-1 min"}>{delta === 10 ? "-10s" : "-1m"}</Button>
-                                <Button disabled={isReadOnly || currentVal <= minVal} on:click={() => adjustTimer(-delta, { id: timer.id }, minVal, maxVal)} title={delta === 10 ? "+10 sec" : "+1 min"}>{delta === 10 ? "+10s" : "+1m"}</Button>
-                            {/if}
-
-                            <Button on:click={() => resetTimer(timer.id)} title={translateText("media.stop")} disabled={isReadOnly || !isActive}>
-                                <Icon id="stop" white={!isPlaying} />
-                            </Button>
-                        {/if}
-                    </div>
                 </div>
             </SelectElem>
         {/each}
@@ -215,5 +247,22 @@
         color: var(--text);
         font-size: 0.8em;
         text-transform: uppercase;
+    }
+
+    .timers-title {
+        padding: 8px 10px 4px;
+        font-size: 1em;
+        font-weight: 600;
+        text-align: left;
+    }
+
+    label.overrun {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px 5px 2px 8px;
+        font-size: 0.8em;
+        opacity: 0.85;
+        cursor: pointer;
     }
 </style>

@@ -360,3 +360,24 @@ Playlist entries (right-click in the show/project list) now follow ProPresenter'
 Copy, Paste, Delete, Duplicate, then Rename, Mark played, Private. Media cues keep Play with audio,
 Play without audio, Play without filters above the same block. Not yet mapped: Hide Item, Add to,
 Arrangement, Destination, Resize, Reflow, Show in Library, Export as Bundle, Export as Images.
+
+### Timers: DONE (first slice)
+
+The Timers panel and its menu entry now use ProPresenter's words and controls where the fork's
+timer data supports them:
+
+- Presentation menu has `Timers` (label key `pp.timers`, `Ctrl+Shift+C`) after Previous Slide,
+  separated from the clear commands. The handler (`pp_timers` in `menuClick.ts`) selects the
+  `functions` drawer tab, sets its `timer` sub-tab, and opens the drawer if closed.
+  `Ctrl+Shift+C` is bound in `shortcuts.ts` (`shiftCtrlKeys.c`).
+- The panel (`Timers.svelte`) is titled `Timers`. Counter timers show a derived direction label
+  (`Count Down` when start > end, `Count Up` when start < end), a `Start`/`Pause` button, an
+  always-visible `Reset` button, and an `Allows Overrun` checkbox that toggles the timer's real
+  `overflow` field. Group headings read `Countdown Timer` and `Countdown to a time`.
+- Still unsupported in ProPresenter terms: the Timers panel is a bottom-drawer sub-tab
+  (Functions > Timers), not a detached Timers window or a right-inspector panel; there is no
+  explicit count-direction field (direction comes from start/end values); timer type selection
+  (Countdown Timer / Countdown to a time / Elapsed), target time and duration editing, and
+  Edit Timer Name remain in the timer edit popup rather than inline in the panel row. ProPresenter's
+  per-timer overrun colour/flash controls also stay in the popup. The `event` and `pco_live`
+  timer types have no ProPresenter timer counterpart.

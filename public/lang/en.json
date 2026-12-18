@@ -1912,6 +1912,15 @@
         "clear_slide": "Clear Slide",
         "clear_media": "Clear Media",
         "clear_props": "Clear Props",
-        "clear_audio": "Clear Audio"
+        "clear_audio": "Clear Audio",
+        "timers": "Timers",
+        "count_down": "Count Down",
+        "count_up": "Count Up",
+        "start": "Start",
+        "pause": "Pause",
+        "reset": "Reset",
+        "allows_overrun": "Allows Overrun",
+        "countdown_timer": "Countdown Timer",
+        "countdown_to_time": "Countdown to a time"
     }
 }

@@ -208,6 +208,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     // ProPresenter menu bar (Presentation menu)
     pp_next_slide: { label: "pp.next_slide", icon: "next", shortcuts: ["→"] },
     pp_previous_slide: { label: "pp.previous_slide", icon: "previous", shortcuts: ["←"] },
+    pp_timers: { label: "pp.timers", icon: "timer", shortcuts: ["Ctrl+Shift+C"] },
     pp_clear_slide: { label: "pp.clear_slide", icon: "hide", shortcuts: ["F2"] },
     pp_clear_media: { label: "pp.clear_media", icon: "hide", shortcuts: ["F3"] },
     pp_clear_props: { label: "pp.clear_props", icon: "hide", shortcuts: ["F4"] },
@@ -273,7 +274,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     app: ["about", "SEPARATOR", "settings", "SEPARATOR", "quit"],
     file: ["newShow", "newProject", "SEPARATOR", "save", "import_more", "export_more", "SEPARATOR", "quit"],
     edit: ["undo", "redo", "history", "SEPARATOR", "cut", "copy", "paste", "duplicate", "delete", "SEPARATOR", "selectAll", "deselect_all_items", "SEPARATOR", "quick_search"],
-    presentation: ["newSlide", "SEPARATOR", "pp_next_slide", "pp_previous_slide", "SEPARATOR", "pp_clear_slide", "pp_clear_media", "pp_clear_props", "pp_clear_audio"], // , "cut"
+    presentation: ["newSlide", "SEPARATOR", "pp_next_slide", "pp_previous_slide", "SEPARATOR", "pp_timers", "SEPARATOR", "pp_clear_slide", "pp_clear_media", "pp_clear_props", "pp_clear_audio"], // , "cut"
     view: ["focus_mode", "fullscreen"], // , "resetZoom", "zoomIn", "zoomOut"
     help: ["quick_search", "shortcuts", "docs", "quick_start_guide", "about"],
     // MAIN

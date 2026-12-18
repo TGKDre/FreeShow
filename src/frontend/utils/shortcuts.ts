@@ -76,6 +76,7 @@ const shiftCtrlKeys = {
         activePage.set("edit")
     },
     f: () => menuClick("focus_mode"),
+    c: () => menuClick("pp_timers"),
     n: () => activePopup.set("show"),
     v: () => changeSlidesView(),
     z: () => redo()
