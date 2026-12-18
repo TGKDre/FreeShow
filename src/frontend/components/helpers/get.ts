@@ -25,14 +25,17 @@ export const GetLayout = (showID: null | ID = null, layoutID: null | ID = null):
                 const slide: Slide = currentShow.slides[ls.id]
                 const newLS = { ...ls }
                 delete newLS.children
+                // slide-level Enabled (Slide.disabled) greys the thumbnail like a disabled layout cue
+                if (slide.disabled && !newLS.disabled) newLS.disabled = true
                 layoutSlides.push({ ...newLS, color: slide.color })
 
                 if (slide.children) {
                     slide.children.forEach((id: string) => {
+                        const childDisabled = currentShow.slides[id]?.disabled === true
                         if (ls.children?.[id]) {
                             const slideData: any = ls.children[id]
-                            if (slideData) layoutSlides.push({ id, ...slideData, color: slide.color, parent: ls.id })
-                        } else layoutSlides.push({ id, color: slide.color, parent: ls.id })
+                            if (slideData) layoutSlides.push({ id, ...slideData, ...(childDisabled && !slideData.disabled ? { disabled: true } : {}), color: slide.color, parent: ls.id })
+                        } else layoutSlides.push({ id, ...(childDisabled ? { disabled: true } : {}), color: slide.color, parent: ls.id })
                     })
                 }
             }

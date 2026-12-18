@@ -104,6 +104,14 @@ export interface Slide {
     /** song section this slide belongs to, for example "Verse 2" or "Chorus". Never projected; stage
      * layouts can show it through a slide_section item so the choir and tech see it and the wall does not. */
     section?: string
+    /** ProPresenter Slide inspector "Enabled": true means skipped in playback and dimmed in the list. */
+    disabled?: boolean
+    /** ProPresenter slide label, shown in the inspector and not projected. */
+    label?: string
+    /** ProPresenter hot key, stored as free text such as "F1" or "1". */
+    hotKey?: string
+    /** ProPresenter chord chart text for this slide. */
+    chordChart?: string
     items: Item[]
     timeline?: Timeline
 

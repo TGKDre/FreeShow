@@ -1944,6 +1944,10 @@
         "elapsed_time": "Elapsed Time",
         "target_time": "Target Time",
         "duration": "Duration",
-        "format": "Format"
+        "format": "Format",
+        "slide_enabled": "Enabled",
+        "label": "Label",
+        "hot_key": "Hot Key",
+        "chord_chart": "Chord Chart"
     }
 }

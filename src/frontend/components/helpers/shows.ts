@@ -414,6 +414,10 @@ export function _show(id = "active") {
 
                             layoutIndex++
                             const slide = shows[id].slides[layoutSlide.id]
+                            // a slide disabled from the Slide inspector (Slide.disabled) is treated like a
+                            // disabled layout cue, so next/previous navigation and dimming both honour it.
+                            // Clone only when needed to keep object identity and avoid allocations otherwise.
+                            const slideData = layoutSlide.disabled || !slide?.disabled ? layoutSlide : { ...layoutSlide, disabled: true }
                             let children = slide?.children || []
                             // fix bug where some childs are stored as an array
                             const newChildren: any[] = []
@@ -424,7 +428,7 @@ export function _show(id = "active") {
                             if (newChildren.length && JSON.stringify(children) !== JSON.stringify(newChildren)) _show().slides([layoutSlide.id]).set({ key: "children", value: newChildren })
                             children = newChildren
 
-                            a[i].push({ type: "parent", layoutId, index, layoutIndex, id: layoutSlide.id, children, data: layoutSlide })
+                            a[i].push({ type: "parent", layoutId, index, layoutIndex, id: layoutSlide.id, children, data: slideData })
                             if (children) {
                                 children.forEach((childId: string, jndex: number) => {
                                     layoutIndex++
@@ -447,6 +451,10 @@ export function _show(id = "active") {
                                         return
                                     }
 
+                                    const childLayoutData = layoutSlide.children?.[childId] || {}
+                                    const childSlide = shows[id].slides[childId]
+                                    const childData = childLayoutData.disabled || !childSlide?.disabled ? childLayoutData : { ...childLayoutData, disabled: true }
+
                                     a[i].push({
                                         type: "child",
                                         layoutId,
@@ -454,7 +462,7 @@ export function _show(id = "active") {
                                         layoutIndex,
                                         id: childId,
                                         parent: { id: layoutSlide.id, index, layoutIndex: layoutIndex - jndex - 1 },
-                                        data: layoutSlide.children?.[childId] || {}
+                                        data: childData
                                     })
                                 })
                             }

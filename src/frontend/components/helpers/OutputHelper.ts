@@ -13,6 +13,7 @@ import { getAllActiveOutputIds, isOutputBound, setOutput } from "./output"
 import { loadShows } from "./setShow"
 import { checkActionTrigger, getFewestOutputLines, getItemWithMostLines, playPdf, updateOut } from "./showActions"
 import { _show } from "./shows"
+import { isSlideActive } from "./slideActivity"
 import { runActionId } from "../actions/actions"
 
 type Options = { isSpace: boolean; slideLayers: boolean; playNext: boolean }
@@ -425,8 +426,8 @@ export class OutputHelper {
     private static slideCannotBeOutputted(outputId: string, ref: LayoutRef) {
         if (!ref) return false // should always exist - but this breaks the loop if not
 
-        // disabled
-        if (ref.data?.disabled) return true
+        // disabled slide (Slide inspector Enabled off, or the layout cue disabled)
+        if (!isSlideActive(ref.data)) return true
 
         // bound to specific outputs, but not this one
         const bindings = ref.data?.bindings || []

@@ -1,6 +1,7 @@
 <script lang="ts">
     import type { Item } from "../../../../types/Show"
     import { activeDrawerTab, activeEdit, activePage, activeShow, showsCache, templates } from "../../../stores"
+    import { translateText } from "../../../utils/language"
     import { mediaExtensions } from "../../../values/extensions"
     import { clone } from "../../helpers/array"
     import { history } from "../../helpers/history"
@@ -8,9 +9,12 @@
     import { _show } from "../../helpers/shows"
     import InputRow from "../../input/InputRow.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
+    import MaterialCheckbox from "../../inputs/MaterialCheckbox.svelte"
     import MaterialColorInput from "../../inputs/MaterialColorInput.svelte"
     import MaterialFilePicker from "../../inputs/MaterialFilePicker.svelte"
     import MaterialPopupButton from "../../inputs/MaterialPopupButton.svelte"
+    import MaterialTextarea from "../../inputs/MaterialTextarea.svelte"
+    import MaterialTextInput from "../../inputs/MaterialTextInput.svelte"
     import ItemsList from "./ItemsList.svelte"
 
     $: slideId = getLayoutRef()[$activeEdit.slide || 0]?.id
@@ -29,6 +33,25 @@
             color: editSlide?.settings?.color || "",
             backgroundImage: editSlide?.settings?.backgroundImage || ""
         }
+    }
+
+    // ProPresenter Slide tab properties: Enabled (stored inverted as disabled), Label, Hot Key, Chord Chart
+    $: slideProps = {
+        disabled: editSlide?.disabled === true,
+        label: editSlide?.label || "",
+        hotKey: editSlide?.hotKey || "",
+        chordChart: editSlide?.chordChart || ""
+    }
+
+    function updateSlideProp(key: "disabled" | "label" | "hotKey" | "chordChart", value: boolean | string) {
+        if (!editSlide || !slideId || !$activeShow?.id) return
+
+        history({
+            id: "UPDATE",
+            newData: { data: value, key: "slides", keys: [slideId], subkey: key },
+            oldData: { id: $activeShow.id },
+            location: { page: "edit", id: "show_key" }
+        })
     }
 
     function update() {
@@ -60,6 +83,22 @@
 </script>
 
 <div class="tools">
+    <div class="slideProperties">
+        <MaterialCheckbox label="pp.slide_enabled" checked={!slideProps.disabled} on:change={(e) => updateSlideProp("disabled", !e.detail)} />
+
+        <InputRow>
+            <MaterialTextInput label="pp.label" placeholder={translateText("pp.label")} value={slideProps.label} on:change={(e) => updateSlideProp("label", e.detail)} />
+        </InputRow>
+
+        <InputRow>
+            <MaterialTextInput label="pp.hot_key" placeholder="F1" value={slideProps.hotKey} on:change={(e) => updateSlideProp("hotKey", e.detail)} />
+        </InputRow>
+
+        <InputRow>
+            <MaterialTextarea label="pp.chord_chart" value={slideProps.chordChart} rows={4} on:change={(e) => updateSlideProp("chordChart", e.detail)} />
+        </InputRow>
+    </div>
+
     <div>
         <MaterialColorInput
             label="edit.background_color"
@@ -122,5 +161,11 @@
         display: flex;
         flex-direction: column;
         gap: 5px;
+    }
+
+    .slideProperties {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
     }
 </style>

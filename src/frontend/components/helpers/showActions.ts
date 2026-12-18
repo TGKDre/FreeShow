@@ -70,6 +70,7 @@ import { getSetChars } from "./randomValue"
 import { loadShows } from "./setShow"
 import { getCustomMetadata, getGroupName, getLayoutRef } from "./show"
 import { _show } from "./shows"
+import { getPlayableSlideIndexes, isSlideActive } from "./slideActivity"
 import { addZero, getMonthName, getWeekday, joinTime, joinTimeBig, secondsToTime } from "./time"
 import { stopTimers } from "./timerTick"
 
@@ -566,10 +567,10 @@ export async function startShow(showId: string) {
     // slideClick() - Slides.svelte
     const slideRef = getLayoutRef(showId)
 
-    // get first non-disabled slide
-    let index = 0
-    while (slideRef[index] && slideRef[index]?.data?.disabled) index++
-    if (!slideRef[index]) return
+    // get first playable slide; if every slide is disabled there is nothing to start
+    const playableIndexes = getPlayableSlideIndexes(slideRef.map((a) => a?.data))
+    if (!playableIndexes.length) return
+    const index = playableIndexes[0]
 
     // don't start if already started
     const outSlide = getFirstActiveOutput()?.out?.slide
@@ -1404,7 +1405,7 @@ function getOffsetDate(offset = 0, unit: "date" | "month" | "year" | "hours" | "
 
 function getRefSlide(ref: any[], index: number, offset: number, parent: boolean = false) {
     let idx = index + offset
-    while (offset !== 0 && idx >= 0 && idx < ref.length && ref[idx] && ref[idx].data?.disabled) {
+    while (offset !== 0 && idx >= 0 && idx < ref.length && ref[idx] && !isSlideActive(ref[idx].data)) {
         idx += offset
     }
     if (parent) idx = ref[idx]?.parent?.layoutIndex ?? idx
@@ -1416,7 +1417,7 @@ function isGroupSlidesDisabled(ref: any[], index: number) {
     const groupSlideCount = 1 + (slideRef?.children?.length || 0)
     return Array(groupSlideCount)
         .fill(null)
-        .every((_, i) => ref?.[index + i]?.data?.disabled)
+        .every((_, i) => !isSlideActive(ref?.[index + i]?.data))
 }
 
 export function getGroupText({ outSlide, show, ref, slideIndex }, groupOffset: number = 0) {

@@ -511,3 +511,33 @@ Not wired, because the fork has no backing feature for them:
 - ProPresenter's Slide tab properties (Enabled, Hot Key, Label, Chord Chart, Media Action,
   Video Input Action) are not present; the fork's Slide tab only has background, template and
   item order.
+
+### Slide properties: enabled, label, hot key, chord chart
+
+The fork now models the four text/flag slide properties ProPresenter exposes on the Slide
+inspector tab, as additive optional fields on `Slide` in `src/types/Show.ts` so saved shows
+load unchanged:
+
+- `disabled?: boolean` (ProPresenter `Enabled` inverted): the Slide inspector (`SlideStyle.svelte`)
+  renders a `pp.slide_enabled` checkbox that is checked while the slide is enabled and writes
+  `disabled = true` when unchecked, through the same `history({ id: "UPDATE", key: "slides",
+  keys: [slideId], subkey })` path used for other slide properties. Disabled slides dim to 20%
+  opacity in the slide list (`Slide.svelte` already styles `layoutSlide.disabled`) because
+  `GetLayout` in `helpers/get.ts` folds `slide.disabled` into the layout slide data. Playback
+  skips them: `helpers/shows.ts` folds `slide.disabled` into the layout ref data (parent and
+  child slides), and `OutputHelper.slideCannotBeOutputted`, `startShow`, `getRefSlide` and
+  `isGroupSlidesDisabled` in `helpers/showActions.ts` use the pure `isSlideActive` /
+  `getPlayableSlideIndexes` helpers in `helpers/slideActivity.ts`. The legacy layout-level
+  `disabled` flag (context menu toggle, ProPresenter import) is still honoured and both flags
+  combine with OR. When every slide is disabled, `startShow` returns without starting and the
+  next/previous loops return null instead of looping.
+- `label?: string` (`pp.label` text input): stored as typed, not projected, and not yet shown
+  in the slide list label (the list still uses group name and slide number).
+- `hotKey?: string` (`pp.hot_key` text input, e.g. `F1` or `1`): stored as free text. It is not
+  bound to the shortcut system yet, so pressing the key does not trigger the slide.
+- `chordChart?: string` (`pp.chord_chart` textarea): stored as typed. It is not projected and
+  not consumed by the chord display yet.
+
+Still not wired from ProPresenter's Slide tab: Media Action, Video Input Action, and any
+prop/announcement behaviour. Unit tests for the disabled filter live in
+`src/frontend/components/helpers/slideActivity.test.ts`.
