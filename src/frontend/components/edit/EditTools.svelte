@@ -28,6 +28,7 @@
     let tabs: TabsObj = {
         text: { name: "items.text", icon: "text" },
         item: { name: "tools.item", icon: "item" },
+        shape: { name: "pp.shape", icon: "border" },
         slide: { name: "tools.slide", icon: "options", overflow: true },
         filters: { name: "edit.filters", icon: "filter", overflow: true }
     }
@@ -42,14 +43,16 @@
     $: isShow = !activeId
     $: tabs.filters.remove = !isShow // TODO: set filters in template / overlay ? ( && $activeEdit.type !== "template")
     $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay") || templateTextMode
-    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters")) active = "text"
+    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters") || (tabs.shape.remove && active === "shape")) active = "text"
 
     $: templateTextMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "text"
     $: if (templateTextMode) {
         tabs.item.remove = true
+        tabs.shape.remove = true
         // tabs.slide.remove = true
     } else {
         tabs.item.remove = false
+        tabs.shape.remove = false
         // tabs.slide.remove = false
     }
     $: templateItemMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "item"
@@ -72,6 +75,7 @@
 
     $: isEmpty = !allSlideItems?.length
     $: tabs.item.disabled = isEmpty
+    $: tabs.shape.disabled = isEmpty
     let previousCount = 0
     $: if (isEmpty || activeId || activeSlide) {
         previousCount = 0
@@ -79,7 +83,7 @@
     $: if (item !== undefined) itemChanged()
     function itemChanged() {
         if (item === null) {
-            if (active === "text" || active === "item") active = "text"
+            if (active === "text" || active === "item" || active === "shape") active = "text"
             tabs.text.disabled = true
             return
         }
@@ -111,7 +115,8 @@
     // COPY
 
     $: itemType = active === "text" ? item?.type || "text" : ""
-    $: type = `${active}${itemType}`
+    // shape tab edits the same item style as layout, so it shares the item clipboard entry
+    $: type = `${active === "shape" ? "item" : active}${itemType}`
     function copyStyle() {
         const styles = getItemsStyle()
 
@@ -137,7 +142,7 @@
 
     function getCurrentStyle(item: Item | null = null) {
         if (active === "text" && item) return getBoxStyle(item)
-        if (active === "item" && item) return getItemStyle(item)
+        if ((active === "item" || active === "shape") && item) return getItemStyle(item)
         if (active === "slide") return getSlideStyle()
         if (active === "filters") return getFilterStyle()
         return null
@@ -170,7 +175,7 @@
         setNewStyle()
         function setNewStyle() {
             if (active === "text") return setBoxStyle(styles, slides, itemType as ItemType)
-            if (active === "item") return setItemStyle(styles, slides)
+            if (active === "item" || active === "shape") return setItemStyle(styles, slides)
             if (active === "slide") return setSlideStyle(styles[0], slides)
             if (active === "filters") {
                 let indexes: number[] = []
@@ -187,7 +192,7 @@
 
     function reset() {
         if (!isShow) {
-            if (active === "item") {
+            if (active === "item" || active === "shape") {
                 history({
                     id: "UPDATE",
                     oldData: { id: $activeEdit.id },
@@ -238,7 +243,7 @@
 
         storedEditMenuState.set({})
 
-        if (active === "item") {
+        if (active === "item" || active === "shape") {
             history({
                 id: "setStyle",
                 newData: { style: { key: "style", values: [DEFAULT_ITEM_STYLE] } },
@@ -428,7 +433,11 @@
             </div>
         {:else if active === "item"}
             <div class="content">
-                <ItemStyle bind:allSlideItems bind:item />
+                <ItemStyle bind:allSlideItems bind:item variant="layout" />
+            </div>
+        {:else if active === "shape"}
+            <div class="content">
+                <ItemStyle bind:allSlideItems bind:item variant="shape" />
             </div>
         {:else if active === "filters"}
             <div class="content">

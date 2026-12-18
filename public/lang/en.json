@@ -1927,6 +1927,7 @@
         "reset": "Reset",
         "allows_overrun": "Allows Overrun",
         "countdown_timer": "Countdown Timer",
-        "countdown_to_time": "Countdown to a time"
+        "countdown_to_time": "Countdown to a time",
+        "shape": "Shape"
     }
 }

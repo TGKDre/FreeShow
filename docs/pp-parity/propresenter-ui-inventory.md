@@ -411,3 +411,33 @@ timer data supports them:
   Edit Timer Name remain in the timer edit popup rather than inline in the panel row. ProPresenter's
   per-timer overrun colour/flash controls also stay in the popup. The `event` and `pco_live`
   timer types have no ProPresenter timer counterpart.
+
+### Editor inspector: DONE (first slice)
+
+The editor right inspector (`EditTools.svelte`) now exposes ProPresenter-style tabs over the
+fork's real content. Existing tab ids are unchanged, so the template text/item modes and the
+remove/disabled fallbacks keep working:
+
+- `text` (label `Text`, or the selected item type such as `Media`): the element's own settings
+  from `BoxStyle` (font family/colour/size, auto size, weight/style, alignment, spacing, line
+  settings, list, outline, shadow, chords, scrolling, special actions, CSS, plus item-type
+  settings for media, timers, clocks, etc.).
+- `item` -> `Layout`: geometry and transform sections from `ItemStyle` (X/Y/width/height,
+  opacity, rotation, flip, tilt, perspective).
+- `shape` -> `Shape` (new tab, label key `pp.shape`): the element's box styling from
+  `ItemStyle` (background colour, padding, corner radius, border, shadow, cutout, backdrop
+  filters, CSS). It shares the item clipboard and reset actions, is disabled when the slide has
+  no items and is hidden in template text mode.
+- `slide` -> `Slide`: slide background colour/media and slide template for shows, template
+  settings for templates, and the arrange-items list for shows, templates and overlays.
+- `filters` -> `Filters`: slide background and backdrop filters (shows only).
+
+Not wired, because the fork has no backing feature for them:
+
+- The Presentation / Slide / Build top-level mode labels were skipped: there is no
+  presentation-level inspector (show-level settings live elsewhere) and no transition/Build
+  content in this panel.
+- Presentation, Build, Prop, Mask and Theme Slide tabs.
+- ProPresenter's Slide tab properties (Enabled, Hot Key, Label, Chord Chart, Media Action,
+  Video Input Action) are not present; the fork's Slide tab only has background, template and
+  item order.

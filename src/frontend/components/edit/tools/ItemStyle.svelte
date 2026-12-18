@@ -14,12 +14,21 @@
 
     export let allSlideItems: Item[]
     export let item: Item | null
+    // "all" keeps every section (stage tools); "layout" is geometry/transform; "shape" is box styling
+    export let variant: "all" | "layout" | "shape" = "all"
+
+    const layoutSectionIds = ["position", "transform"]
+    const shapeSectionIds = ["default", "border", "shadow", "shape_outside", "backdrop_filters", "CSS"]
 
     let currentItemSections = clone(itemSections)
     $: isTextbox = (item?.type || "text") === "text"
     $: {
         currentItemSections = clone(itemSections)
         if (!isTextbox) delete currentItemSections.shape_outside
+        if (variant !== "all") {
+            const allowed = variant === "layout" ? layoutSectionIds : shapeSectionIds
+            currentItemSections = Object.fromEntries(Object.entries(currentItemSections).filter(([id]) => allowed.includes(id)))
+        }
         dataChanged()
     }
 
