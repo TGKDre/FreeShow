@@ -1056,7 +1056,7 @@
         "metadata": "Metadata",
         "media": "Media",
         "audio": "Audio",
-        "item": "Item",
+        "item": "Layout",
         "items": "Items",
         "slide": "Slide",
         "scene": "Scene"
@@ -1202,7 +1202,7 @@
         "convert_to_media_item": "Convert background to media item"
     },
     "items": {
-        "text": "Textbox",
+        "text": "Text",
         "media": "Media",
         "image": "Image",
         "camera": "Camera",
