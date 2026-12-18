@@ -691,3 +691,33 @@ Still not done:
   that separately), and no CCLI number validation or formatting.
 - Presentation-level `notes` and `chord_chart` from `presentation.proto` are not added to `Show`;
   notes remain per layout/slide and chord chart per slide.
+
+## 9. Parity backlog (open items, as of 2026-12-18)
+
+Researched in the ProPresenter binaries and still open in Grace City Presenter:
+
+- **Cue Resize >** (ProPresenter: `ResizeToScreenCommand`, `ResizeToScreenDialog`, `Resize`,
+  `ResizeMap` in Pro.DO). ProPresenter resizes a presentation to a screen resolution with a
+  confirmation dialog. The fork has no per-show slide resolution that the renderer reads
+  (`Slide.settings.resolution` is only used by slide styles and stage layouts), so wiring this
+  menu now would be a dead control. Needs a real per-presentation canvas size first.
+- **Reflow** (ProPresenter: Reflow Editor view, `ReflowTextList`, `ReflowTextRow`,
+  `ReflowMenuItemClick`, `ReflowEditor`, reflow row capacity and text zoom). ProPresenter's
+  Reflow editor re-splits text across slides. The fork has text fit inside a slide, but no
+  multi-slide text reflow editor. Big feature; not started.
+- **Build tab** (slide builds / element build-in animations). The fork has no per-element
+  animation or build-step model, and the output has no intra-slide build stepping. Any Build
+  tab today would be a control with nothing behind it.
+- **Mask tab / element mask style** (`MaskStyleFieldNumber`, `MaskUuidFieldNumber` in
+  Pro.SerializationInterop). Fork has no element masks.
+- **Edit Media, Edit Text in Overlay Mode, Make Editable** (canvas menu). No backing feature.
+- **Presentation inspector mode** at the top of the editor (ProPresenter Presentation / Slide /
+  Build modes). Song metadata is now in the Presentation tab of the inspector; top-level mode
+  switching is not modelled.
+- **Settings pages**: Registration, Inputs, Groups, Slide Labels (reasons recorded in the
+  settings backfill section).
+- **Runtime verification**: every slice so far is verified by vitest and svelte-check only.
+  The next build install on the church PC must click through each new surface (menu bar,
+  cue menu, settings pages, timers, inspector tabs, slide badges and hot keys, element
+  Hide/Lock/Add Text) before any of it is called done.
+- **CCLI fields in output**: song metadata is stored and imported, but nothing projects it yet.
