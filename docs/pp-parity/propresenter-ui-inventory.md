@@ -358,8 +358,36 @@ Still to wire: cue list right-click menu, editor inspector tabs, Settings window
 
 Playlist entries (right-click in the show/project list) now follow ProPresenter's cue list order:
 Copy, Paste, Delete, Duplicate, then Rename, Mark played, Private. Media cues keep Play with audio,
-Play without audio, Play without filters above the same block. Not yet mapped: Hide Item, Add to,
-Arrangement, Destination, Resize, Reflow, Show in Library, Export as Bundle, Export as Images.
+Play without audio, Play without filters above the same block. See the second slice below for the
+remaining ProPresenter cue commands.
+
+### Cue list menu: second slice
+
+The `project_show` context menu now includes the ProPresenter cue commands the fork's data model
+supports, in ProPresenter order:
+
+- Add to (submenu): lists the other projects in the library sorted by name and appends clones of
+  the selected cue refs to the chosen project's `shows` list through history.
+- Arrangement (submenu): lists the show's layouts sorted by name and writes `layout` and
+  `layoutInfo` on each selected cue in the current project (or template). The active show's
+  `settings.activeLayout` follows when that cue is active.
+- Edit: opens the cue's show in the Presentation editor and restores the cue arrangement.
+- Copy, Paste, Delete, Duplicate follow Edit.
+- Show in Library: opens the Shows drawer, switches to `all` (or the show's archive category),
+  sets `activeShow` and selects the show in the library list.
+- Export as Bundle...: saves and exports a single-show project bundle through the existing
+  `exportProject` pipeline.
+- Export as Images...: loads the show, renders the cue arrangement (or active layout) with
+  `convertShowSlidesToImages` and writes the JPEGs through `Main.SAVE_IMAGE`.
+
+Rename, Mark played and Private remain in a trailing fork group.
+
+Left out because the fork has no real backing:
+
+- Hide Item: no hidden flag on `ProjectShowRef`.
+- Destination: no per-cue output destination; output bindings live on slides.
+- Resize: no cue resize/scale state.
+- Reflow: no reflow editor workspace in the fork.
 
 ### Settings window: DONE (first slice)
 

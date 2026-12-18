@@ -2,7 +2,7 @@ import { get } from "svelte/store"
 import type { Option } from "../../../../../types/Main"
 import { activeProject, activeShow, projects, selected, shows, showsCache } from "../../../../stores"
 import { getSlideThumbnail } from "../../../helpers/media"
-import { getLayoutRef } from "../../../helpers/show"
+import { _show } from "../../../helpers/shows"
 
 export const exportFormats: Option[] = [
     { name: "export.project", id: "project" }, // many shows in one file
@@ -46,12 +46,12 @@ export function getActiveShowId() {
     return get(activeShow)!.id || ""
 }
 
-export async function convertShowSlidesToImages(showId: string) {
+export async function convertShowSlidesToImages(showId: string, layout = "") {
     const show = get(showsCache)[showId]
     if (!show) return []
 
-    const layoutRef = getLayoutRef(showId)
-    const layoutId = show.settings.activeLayout
+    const layoutId = layout && show.layouts?.[layout] ? layout : show.settings.activeLayout
+    const layoutRef = _show(showId).layouts(layoutId).ref()[0] || []
 
     let currentBackground = ""
     const thumbnails: string[] = []

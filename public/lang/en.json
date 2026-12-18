@@ -1927,6 +1927,12 @@
         "reset": "Reset",
         "allows_overrun": "Allows Overrun",
         "countdown_timer": "Countdown Timer",
-        "countdown_to_time": "Countdown to a time"
+        "countdown_to_time": "Countdown to a time",
+        "add_to": "Add to",
+        "arrangement": "Arrangement",
+        "edit": "Edit",
+        "show_in_library": "Show in Library",
+        "export_bundle": "Export as Bundle...",
+        "export_images": "Export as Images..."
     }
 }
