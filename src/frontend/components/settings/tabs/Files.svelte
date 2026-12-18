@@ -239,6 +239,10 @@
         }
     }
 
+    function toggleConnectedSync(enabled: boolean) {
+        if (connectedProvider === "churchApps" || connectedProvider === "s3") toggleSync(enabled, connectedProvider)
+    }
+
     function syncNow() {
         syncWithCloud()
     }
@@ -306,7 +310,7 @@
 <!-- <MaterialToggleSwitch label="media.media_sync_folder" title="media.media_sync_folder_tip" style="width: 100%;" checked={$special.cloudSyncMediaFolder} on:change={mediaFolder} /> -->
 
 <!-- cloud -->
-<Title label="settings.cloud" icon="cloud" title="cloud.info" />
+<Title label="settings.sync" icon="cloud" title="cloud.info" />
 
 {#if connectedProvider === "churchApps"}
     <InputRow>
@@ -348,7 +352,7 @@
     <InputRow arrow={!!activeProvider}>
         <InputRow style="flex: 1;">
             {#key resetValue}
-                <MaterialToggleSwitch label="cloud.enable_sync" data={connectedProvider === "s3" ? getS3Location(s3Config) : activeProvider ? $cloudSyncData?.team?.name : ""} checked={!!activeProvider} style="flex: 1;" on:change={(e) => toggleSync(e.detail, connectedProvider)} />
+                <MaterialToggleSwitch label="cloud.enable_sync" data={connectedProvider === "s3" ? getS3Location(s3Config) : activeProvider ? $cloudSyncData?.team?.name : ""} checked={!!activeProvider} style="flex: 1;" on:change={(e) => toggleConnectedSync(e.detail)} />
             {/key}
 
             {#if activeProvider === "churchApps" && ($cloudSyncData.team?.count || 0) > 1}

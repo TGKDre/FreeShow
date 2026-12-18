@@ -1,6 +1,7 @@
 <script lang="ts">
     import SmartSettings from "../../ai/components/settings/SmartSettings.svelte"
     import { dictionary, settingsTab } from "../../stores"
+    import { settingsTabLabels } from "../../values/tabs"
     import { translateText } from "../../utils/language"
     import Icon from "../helpers/Icon.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -8,6 +9,7 @@
     import AudioGeneral from "./tabs/AudioGeneral.svelte"
     import AudioRouting from "./tabs/AudioRouting.svelte"
     import Connection from "./tabs/Connection.svelte"
+    import Integrations from "./tabs/Integrations.svelte"
     import Files from "./tabs/Files.svelte"
     import FilesButtons from "./tabs/FilesButtons.svelte"
     import General from "./tabs/General.svelte"
@@ -50,7 +52,7 @@
 
 <main>
     <div class="title" style={scrolled ? "box-shadow: 2px 2px 4px 5px rgb(0 0 0 / 0.1);" : ""}>
-        <h2>{translateText(`settings.${tabId}`, $dictionary)}</h2>
+        <h2>{translateText(settingsTabLabels[tabId], $dictionary)}</h2>
 
         <div style="display: flex;align-items: center;gap: 8px;">
             {#if hints[tabId]}
@@ -96,6 +98,8 @@
             {/if}
         {:else if tabId === "connection"}
             <Connection />
+        {:else if tabId === "integrations"}
+            <Integrations />
         {:else if tabId === "files"}
             <Files />
         {:else if tabId === "profiles"}

@@ -1471,7 +1471,7 @@
         "slide_number_keys": "Play slides with number keys",
         "auto_shortcut_first_letter": "Auto shortcut to first letter in text",
         "startup_projects_list": "Show the projects list on startup",
-        "auto_output": "Activate output screen on startup",
+        "auto_output": "Automatically enable screens at launch",
         "hide_cursor_in_output": "Hide cursor in output",
         "clear_media_when_finished": "Clear media when finished",
         "disable_presenter_controller_keys": "Disable presenter controller keys",
@@ -1554,7 +1554,13 @@
         "auto": "Auto",
         "section_trigger_action": "Trigger action when navigating presentation to a section",
         "rss": "RSS",
-        "txt": "TXT"
+        "txt": "TXT",
+        "updates": "Updates",
+        "screens": "Screens",
+        "network": "Network",
+        "sync": "Sync",
+        "integrations": "Integrations",
+        "preferred_language": "Preferred Language"
     },
     "gpu": {
         "no_acceleration": "Graphics acceleration is unavailable",

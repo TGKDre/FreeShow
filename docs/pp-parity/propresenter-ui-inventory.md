@@ -360,3 +360,33 @@ Playlist entries (right-click in the show/project list) now follow ProPresenter'
 Copy, Paste, Delete, Duplicate, then Rename, Mark played, Private. Media cues keep Play with audio,
 Play without audio, Play without filters above the same block. Not yet mapped: Hide Item, Add to,
 Arrangement, Destination, Resize, Reflow, Show in Library, Export as Bundle, Export as Images.
+
+### Settings window: DONE (first slice)
+
+The Settings navigation (`SettingsTabs.svelte`, `values/tabs.ts`) now lists the ProPresenter pages
+that have real backing settings in the fork, in ProPresenter's order, with separator lines between
+clusters instead of headed groups. Internal tab ids are unchanged; only the displayed label keys
+and order changed. `settingsTabLabels` in `values/tabs.ts` maps each tab id to its ProPresenter page
+name, used by the nav, the page heading and the profile permissions list.
+
+Wired pages:
+
+- General (`general`): language (Preferred Language), 24-hour clock, slide label and contrast
+  toggles, group management, slide shortcuts.
+- Updates (`other`): Check for Updates, close confirmation, crash reporting, hardware acceleration,
+  graphics device.
+- Screens (`display_settings`): outputs list, screen position, window/always on top, Blackmagic,
+  NDI, OMT, WebRTC, RTMP.
+- Audio (`audio`): multi-channel routing, routing graph for inputs, channels and outputs.
+- Network (`connection`): RemoteShow, StageShow, ControlShow, OutputShow, API/Companion toggles,
+  Remote Clicker. The Content Provider and OBS Studio controls moved out into their own tab.
+- Integrations (`integrations`): Planning Center, ChurchApps, APlay, OnStage sign-in and sync
+  options, plus OBS Studio.
+- Sync (`files`): autosave, auto backup, data location, cloud sync and weekly backup restore.
+- Fork extras kept after the ProPresenter pages: Stage (`stage`), Styles (`styles`), Theme
+  (`theme`), Smart (`ai`), Profiles (`profiles`).
+
+Not supported (no backing setting in the fork, so no page was created): Registration, Inputs,
+Devices, Media, Import, Groups, Slide Labels. Screens startup wording uses ProPresenter's
+"Automatically enable screens at launch"; the Screens tab still contains fork-specific streaming
+sections that ProPresenter does not have.

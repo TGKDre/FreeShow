@@ -1,7 +1,7 @@
 <script lang="ts">
     import type { SettingsTabs } from "../../../types/Tabs"
     import { activePage, activeProfile, focusMode, profiles, settingsTab } from "../../stores"
-    import { settingsGroups, settingsTabs } from "../../values/tabs"
+    import { settingsGroups, settingsTabLabels, settingsTabs } from "../../values/tabs"
     import { clone } from "../helpers/array"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
@@ -48,14 +48,16 @@
 {/if}
 
 <div class="main">
-    {#each settingsGroups as group}
+    {#each settingsGroups as group, index}
         {@const visible = group.tabs.filter((tab) => activeTabs.includes(tab))}
         {#if visible.length}
-            <p class="group">{group.name}</p>
+            {#if index > 0}
+                <div class="separator" aria-hidden="true"></div>
+            {/if}
             {#each visible as tab}
                 <Button id="button" on:click={() => settingsTab.set(tab)} active={$settingsTab === tab} bold={false}>
                     <Icon id={tab} right white={$settingsTab === tab} />
-                    <p style="margin: 5px;"><T id="settings.{tab}" /></p>
+                    <p style="margin: 5px;"><T id={settingsTabLabels[tab]} /></p>
                 </Button>
             {/each}
         {/if}
@@ -75,15 +77,11 @@
         width: 100%;
     }
 
-    /* group headings, the way ProPresenter lists its preferences */
-    .group {
-        margin: 0.9em 0 0.25em;
-        padding: 0 0.8em;
-        font-size: 0.72em;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        opacity: 0.45;
-        user-select: none;
+    /* separator lines the way ProPresenter clusters its settings pages */
+    .separator {
+        margin: 0.55em 0.8em;
+        border-top: 1px solid var(--primary-lighter);
+        opacity: 0.6;
     }
 
     .main :global(button.active) {

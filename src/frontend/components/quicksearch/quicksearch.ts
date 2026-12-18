@@ -667,17 +667,18 @@ const settings = [
         icon: "general",
         aliases: ["settings.language", "settings.use24hClock", "settings.disable_labels", "settings.full_colors", "settings.slide_number_keys", "settings.auto_shortcut_first_letter"]
     },
-    { id: "display_settings", name: "settings.display_settings", icon: "display_settings", aliases: ["settings.active_style", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
+    { id: "display_settings", name: "settings.screens", icon: "display_settings", aliases: ["settings.display_settings", "settings.active_style", "settings.output_screen", "settings.always_on_top", "NDI®", "OMT", "WebRTC", "RTMP", "-Livestream", "-Stage", "-HDMI"] },
     {
         id: "styles",
         name: "settings.styles",
         icon: "styles",
         aliases: ["-Looks", "edit.background_color", "edit.background_media", "popup.transition", "edit.media_fit", "settings.aspect_ratio", "settings.active_layers", "settings.lines", "settings.override_with_template", "settings.override_scripture_with_template", "meta.display_metadata"]
     },
-    { id: "connection", name: "settings.connection", icon: "connection", aliases: ["Planning Center", "ChurchApps", "-Network", "-LAN"] },
+    { id: "connection", name: "settings.network", icon: "connection", aliases: ["settings.connection", "-Network", "-LAN"] },
+    { id: "integrations", name: "settings.integrations", icon: "integrations", aliases: ["Planning Center", "ChurchApps", "APlay", "OnStage", "OBS Studio", "Content provider"] },
     {
         id: "files",
-        name: "settings.files",
+        name: "settings.sync",
         icon: "files",
         aliases: ["settings.autosave", "settings.auto_backup", "settings.data_location", "settings.cloud", "-Cloud sync", "-Sync", "settings.backup_all", "settings.restore"]
     },

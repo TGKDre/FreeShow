@@ -1,19 +1,32 @@
 import type { SettingsTabs } from "../../types/Tabs"
 
-// Ordered the way the team already knows it from ProPresenter: general first, appearance together,
-// then what is on screen, then media and devices, then files, with profiles last.
+// Ordered the way the team already knows it from ProPresenter's Settings window:
+// General, Updates | Screens, Audio, Network, Integrations, Sync, with the fork specific tabs after.
+// ProPresenter pages with no backing setting in the fork are intentionally left out.
 export const settingsGroups: { name: string; tabs: SettingsTabs[] }[] = [
     { name: "General", tabs: ["general", "other"] },
-    { name: "Appearance", tabs: ["theme", "styles"] },
-    { name: "Screens", tabs: ["display_settings", "stage"] },
-    { name: "Media and audio", tabs: ["audio"] },
-    { name: "Scripture and AI", tabs: ["ai"] },
-    { name: "Devices and network", tabs: ["connection"] },
-    { name: "Files and backups", tabs: ["files"] },
-    { name: "Profiles", tabs: ["profiles"] }
+    { name: "Presentation", tabs: ["display_settings", "audio", "connection", "integrations", "files"] },
+    { name: "More", tabs: ["stage", "styles", "theme", "ai", "profiles"] }
 ]
 
 export const settingsTabs: SettingsTabs[] = settingsGroups.flatMap((group) => group.tabs)
+
+// ProPresenter page name for each tab, shown in the Settings navigation and page heading.
+// Internal tab ids stay stable; only the displayed label key changes.
+export const settingsTabLabels: Record<SettingsTabs, string> = {
+    general: "settings.general",
+    other: "settings.updates",
+    display_settings: "settings.screens",
+    stage: "settings.stage",
+    audio: "settings.audio",
+    styles: "settings.styles",
+    theme: "settings.theme",
+    connection: "settings.network",
+    integrations: "settings.integrations",
+    files: "settings.sync",
+    profiles: "settings.profiles",
+    ai: "settings.ai"
+}
 
 export const drawerTabs = {
     shows: { name: "tabs.shows", icon: "shows", title: "tabs.shows_info" },

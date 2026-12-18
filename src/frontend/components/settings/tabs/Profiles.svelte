@@ -4,7 +4,7 @@
     import { translateText } from "../../../utils/language"
     import { encodePassword } from "../../../utils/profile"
     import { customIconsColors } from "../../../values/customIcons"
-    import { settingsTabs } from "../../../values/tabs"
+    import { settingsTabLabels, settingsTabs } from "../../../values/tabs"
     import { clone, keysToID, sortByName } from "../../helpers/array"
     import { history } from "../../helpers/history"
     import Icon from "../../helpers/Icon.svelte"
@@ -155,7 +155,7 @@
     $: groupsAccess = currentProfile.access.groups || {}
 
     // "display_settings" (can change position still), "connection" (can use still)
-    $: settingsList = settingsTabs.map((id) => ({ id, name: `settings.${id}`, icon: id }))
+    $: settingsList = settingsTabs.map((id) => ({ id, name: settingsTabLabels[id], icon: id }))
     $: settingsAccess = currentProfile.access.settings || {}
 
     ///
