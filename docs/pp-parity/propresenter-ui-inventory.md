@@ -336,3 +336,20 @@ Align/Distribute submenu item names were scraped from the live ProPresenter canv
 Still to wire from the canvas menu (need new item properties, not yet in FreeShow): Add Text,
 Edit Text in Overlay Mode, Edit Media, Make Editable, Hide, Lock.
 Next: cue list context menu, presentation editor inspector tabs, menu bar, Settings window.
+
+### Menu bar: DONE (first slice, commit d9ec5467)
+
+The Windows menu bar (`MenuBar.svelte`, layouts in `contextMenus.ts`) is now
+`Grace City Presenter | File | Edit | Presentation | View | Help`:
+
+- App menu: About, Settings, Quit (ProPresenter's Registration and Check for Updates have no
+  FreeShow equivalent yet).
+- File: New Show (empty presentation), New Project, Save, Import, Export, Quit.
+- Edit: Undo, Redo, History, Cut, Copy, Paste, Duplicate, Delete, Select All, Deselect All, Search.
+- Presentation: New Slide, Next Slide (right arrow), Previous Slide (left arrow), Clear Slide
+  (F2), Clear Media (F3), Clear Props (F4), Clear Audio (F5). Next/Previous use OutputHelper,
+  so they drive whichever output is active; the clear commands call the output clear helpers.
+- Not yet present: Screens, Calendar, Window menus (no corresponding surface in the fork), and
+  the Editor / Reflow menus that ProPresenter only shows in the Edit workspace.
+
+Still to wire: cue list right-click menu, editor inspector tabs, Settings window.
