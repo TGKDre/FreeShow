@@ -2087,6 +2087,15 @@ const clickActions = {
     pp_clear_media: () => clearBackground(),
     pp_clear_props: () => clearOverlays(),
     pp_clear_audio: () => clearAudio("", { clearPlaylist: true, commonClear: true }),
+    pp_timers: () => {
+        drawerTabsData.update((a) => {
+            if (!a.functions) a.functions = { enabled: true, activeSubTab: null }
+            a.functions.activeSubTab = "timer"
+            return a
+        })
+        activeDrawerTab.set("functions")
+        if (get(drawer).height <= 40) drawer.set({ height: get(drawer).stored || 300, stored: null })
+    },
     // formats
     find_replace: (obj: ObjData) => {
         popupData.set(obj)
