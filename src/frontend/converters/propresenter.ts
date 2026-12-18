@@ -765,7 +765,8 @@ function convertProToSlides(song: any): ConvertedShow {
             group: null,
             color: null,
             settings: {
-                background: tempSlide.backgroundColor,
+                // empty color = transparent slide (ProPresenter's "no background"), so an output's motion background shows through
+                ...(tempSlide.backgroundColor ? { color: tempSlide.backgroundColor } : {}),
                 resolution: tempSlide.size
             },
             notes: "",
@@ -831,7 +832,7 @@ function buildTimeline(cues: any[], layouts: any[], slides: Record<string, Slide
 function convertItem(item: any): Item {
     if (item.kind === "media") {
         // ProPresenter image-filled element (logo, panel, full-bleed art) -> media item at the element bounds.
-        return { style: boxStyle(item.bounds, item.opacity), type: "media", src: item.src, fit: "fill", decoration: true } as Item
+        return { style: boxStyle(item.bounds, item.opacity), type: "media", src: item.src, fit: "fill" } as Item
     }
     if (item.kind === "shape") {
         const b = item.bounds || {}
@@ -840,15 +841,28 @@ function convertItem(item: any): Item {
         // Rounded boxes carry the badge plates: ProPresenter stores them as empty text boxes with a fill.
         const corner = item.round ? Math.min(w, h) / 2 : 0
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><rect x="0" y="0" width="${w}" height="${h}" rx="${corner}" ry="${corner}" fill="${item.color || "#000000"}"/></svg>`
-        return { style: boxStyle(item.bounds, item.opacity), type: "icon", customSvg: svg, decoration: true } as Item
+        return { style: boxStyle(item.bounds, item.opacity), type: "icon", customSvg: svg } as Item
     }
     const align: string = item.align || ""
     const textLines = ((item.text as string) || "").split("\n")
     const oneLine = isOneLineBox(item)
+    const textFit = scaleBehaviorToTextFit(item.scaleBehavior)
     return {
         style: getItemStyle(item),
-        lines: textLines.map((lineText) => ({ align, keep: oneLine, text: [{ value: lineText, style: "" }] }))
+        lines: textLines.map((lineText) => ({ align, keep: oneLine, text: [{ value: lineText, style: "" }] })),
+        ...(textFit ? { textFit } : {})
     }
+}
+
+// ProPresenter's per-element scale mode (Graphics.Text.ScaleBehavior):
+// 1 adjust container height (no FreeShow equivalent), 2 scale font down, 3 scale font up, 4 scale up or down.
+// 0 (none) stays unset so the text renders exactly at its stored size, as ProPresenter does.
+function scaleBehaviorToTextFit(scaleBehavior: number | string | undefined): "shrinkToFit" | "growToFit" | "fitToBox" | undefined {
+    const value = Number(scaleBehavior) || 0
+    if (value === 2) return "shrinkToFit"
+    if (value === 3) return "growToFit"
+    if (value === 4) return "fitToBox"
+    return undefined
 }
 
 // ProPresenter stores PostScript FACE names ("Quicksand-Light", "Arial-Black", "Helvetica-Bold", "ArialMT",
@@ -1209,7 +1223,7 @@ function getSlides(cues: any): Record<string, any> {
             name: slide.name,
             disabled: !slide.isEnabled,
             media: slide.actions?.find((a: any) => a.media?.element)?.media?.element?.url?.absoluteString,
-            backgroundColor: getColorValue(baseSlide.backgroundColor),
+            backgroundColor: slideBackgroundColor(baseSlide.backgroundColor),
             size: baseSlide.size,
             items: getItems(baseSlide)
         }
@@ -1225,6 +1239,7 @@ function getItem(item: any) {
     return {
         kind: "text",
         bounds: element.bounds,
+        scaleBehavior: element.text?.scaleBehavior ?? 0,
         // Trim every line. RTF carries trailing spaces after each run; a trailing space that does not fit the box
         // wraps onto a second, empty line, which makes the block one line taller than its box and pushes it into
         // the row below. That was the visible "clashing" on the announcement decks.
@@ -1269,7 +1284,8 @@ function getItem(item: any) {
             if (element.fill?.color) return fillColorValue(element.fill.color)
             return tsf ? fillColorValue(tsf) : ""
         })(),
-        align: mapAlignment(attributes.paragraphStyle?.alignment || "")
+        align: mapAlignment(attributes.paragraphStyle?.alignment || ""),
+        slideWidth: 0
     }
 }
 
@@ -1325,15 +1341,27 @@ function rtfTextColor(text: string): string {
     return `rgb(${chosen.r}, ${chosen.g}, ${chosen.b})`
 }
 
-function getColorValue(color: { red: number; green: number; blue: number; alpha: number }): string {
+function getColorValue(color: { red?: number; green?: number; blue?: number; alpha?: number }): string {
     if (!color) return ""
 
+    // Absent channels mean 0 (black), not white: PP omits fields that hold their default.
     const rgba = {
-        red: color.red || 255,
-        green: color.green || 255,
-        blue: color.blue || 255,
-        alpha: color.alpha || 1
+        red: color.red ?? 0,
+        green: color.green ?? 0,
+        blue: color.blue ?? 0,
+        alpha: color.alpha ?? 1
     }
 
     return `rgb(${rgba.red.toFixed(2)} ${rgba.green.toFixed(2)} ${rgba.blue.toFixed(2)} / ${rgba.alpha.toFixed(1)})`
+}
+
+// PP writes `backgroundColor: { alpha: 1 }` (no RGB) on slides that have no background color, and
+// `presentation.background` with is_enabled unset. Both mean "transparent": leave the slide uncolored
+// so the output's motion background plays beneath it. Only a color that carries RGB is a real backdrop.
+function slideBackgroundColor(color: { red?: number; green?: number; blue?: number; alpha?: number } | undefined): string {
+    if (!color) return ""
+    const hasRgb = color.red != null || color.green != null || color.blue != null
+    if (!hasRgb) return ""
+    if ((color.alpha ?? 1) <= 0) return ""
+    return getColorValue(color)
 }

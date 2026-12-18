@@ -143,7 +143,8 @@ export const textSections: { [key: string]: EditBoxSection } = {
                         options: [
                             { value: "none", label: "main.none" },
                             { value: "shrinkToFit", label: "edit.shrink_to_fit" },
-                            { value: "growToFit", label: "edit.grow_to_fit" }
+                            { value: "growToFit", label: "edit.grow_to_fit" },
+                            { value: "fitToBox", label: "edit.fit_to_box" }
                         ],
                         style: "width: 50%;"
                     }

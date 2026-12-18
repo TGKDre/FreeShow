@@ -3,10 +3,11 @@ export const MAX_FONT_SIZE = 800
 const MIN_FONT_SIZE = 10
 const PRECISION = 5
 
-// shrinkToFit: text is set font size by default, but can shrink if the text does not fit in the textbox
-// growToFit: text will grow to fill the entire textbox, but maximum the set font size
+// shrinkToFit: text starts at the set font size and shrinks if it does not fit the textbox
+// growToFit: text grows to fill the textbox, capped at the set font size
+// fitToBox: text scales up or down to fill the textbox (ProPresenter "scale up or down to fit container")
 
-export type AutosizeTypes = "shrinkToFit" | "growToFit" | "none"
+export type AutosizeTypes = "shrinkToFit" | "growToFit" | "fitToBox" | "none"
 type Options = {
     type?: AutosizeTypes // "shrinkToFit"
     textQuery?: string // all children by default (or self)
@@ -19,9 +20,10 @@ type Options = {
 export function getAutoSizeOptions(type: AutosizeTypes | undefined, itemFontSize: number | string | undefined, isTextboxItem = true) {
     const fontSize = Number(itemFontSize) || 0
     const isGrowToFit = type === "growToFit"
+    const isFitToBox = type === "fitToBox"
 
     const defaultFontSize = isGrowToFit ? DEF_FONT_SIZE : fontSize || DEF_FONT_SIZE
-    const maxFontSize = !isTextboxItem ? MAX_FONT_SIZE : isGrowToFit ? fontSize || MAX_FONT_SIZE : undefined
+    const maxFontSize = !isTextboxItem ? MAX_FONT_SIZE : isGrowToFit ? fontSize || MAX_FONT_SIZE : isFitToBox ? MAX_FONT_SIZE : undefined
 
     return { defaultFontSize, maxFontSize }
 }

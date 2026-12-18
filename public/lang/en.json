@@ -1067,6 +1067,7 @@
         "text_fit": "Text fit",
         "shrink_to_fit": "Shrink to fit",
         "grow_to_fit": "Grow to fit",
+        "fit_to_box": "Scale up or down to fit",
         "text_color": "Text color",
         "style": "Style",
         "lines": "Lines",

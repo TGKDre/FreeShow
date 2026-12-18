@@ -440,11 +440,6 @@
         opacity: 0.2 !important;
     }
 
-    .item.decoration:not(.selected) {
-        pointer-events: none;
-        outline: none !important;
-    }
-
     .tip {
         position: absolute;
         top: 0;
