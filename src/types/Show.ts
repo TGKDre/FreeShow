@@ -57,6 +57,15 @@ export interface Show {
         year?: string
         key?: string
     }
+    /** ProPresenter Presentation song metadata (CCLI message + music key). Optional and additive:
+     * older saved shows load without these keys. Edited from the EditTools Presentation tab. */
+    songTitle?: string
+    songAuthor?: string
+    songCredits?: string
+    songPublisher?: string
+    songCopyrightYear?: string
+    ccliNumber?: string
+    musicKey?: string
     slides: { [key: ID]: Slide }
     layouts: { [key: ID]: Layout }
     media: { [key: ID]: Media }

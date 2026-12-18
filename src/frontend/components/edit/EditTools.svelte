@@ -20,6 +20,7 @@
     import BoxStyle from "./tools/BoxStyle.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
     import OverlayStyle from "./tools/OverlayStyle.svelte"
+    import PresentationStyle from "./tools/PresentationStyle.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
     import SlideStyle from "./tools/SlideStyle.svelte"
     import TemplateStyle from "./tools/TemplateStyle.svelte"
@@ -30,6 +31,7 @@
         item: { name: "tools.item", icon: "item" },
         shape: { name: "pp.shape", icon: "border" },
         slide: { name: "tools.slide", icon: "options", overflow: true },
+        presentation: { name: "pp.presentation", icon: "info" },
         filters: { name: "edit.filters", icon: "filter", overflow: true }
     }
     let active: string = Object.keys(tabs)[0]
@@ -43,7 +45,9 @@
     $: isShow = !activeId
     $: tabs.filters.remove = !isShow // TODO: set filters in template / overlay ? ( && $activeEdit.type !== "template")
     $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay") || templateTextMode
-    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters") || (tabs.shape.remove && active === "shape")) active = "text"
+    // Presentation tab edits show-level song metadata, so it is disabled when no show is open
+    $: tabs.presentation.disabled = !$activeShow?.id || !isShow
+    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters") || (tabs.shape.remove && active === "shape") || (tabs.presentation.disabled && active === "presentation")) active = "text"
 
     $: templateTextMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "text"
     $: if (templateTextMode) {
@@ -442,6 +446,10 @@
         {:else if active === "filters"}
             <div class="content">
                 <SlideFilters />
+            </div>
+        {:else if active === "presentation"}
+            <div class="content">
+                <PresentationStyle />
             </div>
         {:else if active === "slide"}
             <div class="content">
