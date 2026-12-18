@@ -353,3 +353,10 @@ The Windows menu bar (`MenuBar.svelte`, layouts in `contextMenus.ts`) is now
   the Editor / Reflow menus that ProPresenter only shows in the Edit workspace.
 
 Still to wire: cue list right-click menu, editor inspector tabs, Settings window.
+
+### Cue list context menu: DONE (first slice)
+
+Playlist entries (right-click in the show/project list) now follow ProPresenter's cue list order:
+Copy, Paste, Delete, Duplicate, then Rename, Mark played, Private. Media cues keep Play with audio,
+Play without audio, Play without filters above the same block. Not yet mapped: Hide Item, Add to,
+Arrangement, Destination, Resize, Reflow, Show in Library, Export as Bundle, Export as Images.
