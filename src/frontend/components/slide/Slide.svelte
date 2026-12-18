@@ -446,6 +446,12 @@
                         <!-- font-size: 0.8em; -->
                         <span style="color: {$fullColors ? getContrast(color || '') : 'var(--text)'};opacity: 0.85;font-size: 0.9em;">{index + 1}</span>
                         <span class="text" style={name === null || name === "." ? "opacity: 0;" : ""}>{@html name === null || name === "." ? "-" : name || "—"}</span>
+                        {#if slide.label}
+                            <span class="slideLabel" title={slide.label}>{slide.label}</span>
+                        {/if}
+                        {#if slide.hotKey}
+                            <span class="hotKeyBadge" title={translateText("pp.hot_key")}>{slide.hotKey}</span>
+                        {/if}
 
                         <!-- group is locked! -->
                         {#if isGroupLocked}
@@ -693,6 +699,31 @@
         overflow-x: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .slideLabel,
+    .hotKeyBadge {
+        flex-shrink: 0;
+        margin-inline-start: 4px;
+        padding: 1px 4px;
+        border-radius: 3px;
+        background-color: var(--primary-lighter);
+        color: var(--text);
+        font-size: 0.75em;
+        font-weight: normal;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .slideLabel {
+        max-width: 8em;
+        opacity: 0.9;
+    }
+
+    .hotKeyBadge {
+        opacity: 0.75;
+        font-family: monospace;
     }
 
     /* .open-in-browser-btn {

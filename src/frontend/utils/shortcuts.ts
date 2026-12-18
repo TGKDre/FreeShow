@@ -1,7 +1,7 @@
 import { get } from "svelte/store"
 import { OUTPUT } from "../../types/Channels"
 import { Main } from "../../types/IPC/Main"
-import type { ShowType } from "../../types/Show"
+import type { LayoutRef, ShowType } from "../../types/Show"
 import type { DrawerTabIds, TopViews } from "../../types/Tabs"
 import { clearAudio } from "../audio/audioFading"
 import { AudioPlayer } from "../audio/audioPlayer"
@@ -13,6 +13,8 @@ import { copy, cut, deleteAction, duplicate, paste, selectAll } from "../compone
 import { history, redo, undo } from "../components/helpers/history"
 import { getExtension, getMedia, getMediaLayerType, getMediaStyle, getMediaType } from "../components/helpers/media"
 import { getFirstActiveOutput, refreshOut, setOutput, startFolderTimer, toggleOutputs } from "../components/helpers/output"
+import { getLayoutRef } from "../components/helpers/show"
+import { updateOut } from "../components/helpers/showActions"
 import { OutputHelper } from "../components/helpers/OutputHelper"
 import { VideoPlayer } from "../components/media/video/videoPlayer"
 import { clearAll, clearBackground, clearSlide } from "../components/output/clear"
@@ -21,7 +23,7 @@ import { importFromClipboard } from "../converters/importHelpers"
 import { addSection } from "../converters/project"
 import { requestMain, sendMain } from "../IPC/main"
 import { changeSlidesView } from "../show/slides"
-import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeStage, alertMessage, audioChannelsData, contextActive, drawer, editMode, focusedArea, focusMode, guideActive, media, os, outLocked, outputs, playingVideoState, projects, quickSearchActive, refreshEditSlide, selected, showRecentlyUsedProjects, special, spellcheck, styles, timelineRecordingAction, topContextActive } from "../stores"
+import { activeDrawerTab, activeEdit, activeFocus, activePage, activePopup, activeProject, activeStage, alertMessage, audioChannelsData, contextActive, drawer, editMode, focusedArea, focusMode, guideActive, media, os, outLocked, outputs, playingVideoState, projects, quickSearchActive, refreshEditSlide, selected, showRecentlyUsedProjects, showsCache, special, spellcheck, styles, timelineRecordingAction, topContextActive } from "../stores"
 import { audioExtensions, imageExtensions, videoExtensions } from "../values/extensions"
 import { drawerTabs } from "../values/tabs"
 import { activeShow } from "./../stores"
@@ -31,6 +33,7 @@ import { triggerPopupSubmit } from "./popup"
 import { send } from "./request"
 import { save } from "./save"
 import { isTypingTarget } from "./shortcutsHelper"
+import { matchSlideHotKey } from "./hotkeyMatch"
 
 const menus: TopViews[] = ["show", "edit", "stage", "draw", "settings"]
 
@@ -146,6 +149,35 @@ export function shouldOpenReplace() {
     return get(activePage) === "edit" && get(activeEdit) && ((get(activeEdit).type || "show") === "show" || get(activeEdit).type === "overlay" || get(activeEdit).type === "template")
 }
 
+function getActiveShowSlides(): { showId: string; layoutId: string; slideRef: LayoutRef[]; slides: Array<{ hotKey?: string } | undefined> } | null {
+    const showId = get(activeShow)?.id
+    if (!showId) return null
+
+    const show = get(showsCache)[showId]
+    if (!show) return null
+
+    const slideRef = getLayoutRef(showId)
+    if (!slideRef.length) return null
+
+    const slides = slideRef.map((ref) => show.slides?.[ref.id])
+    return { showId, layoutId: show.settings?.activeLayout || "", slideRef, slides }
+}
+
+function handleSlideHotKey(e: KeyboardEvent): boolean {
+    if (get(outLocked)) return false
+
+    const active = getActiveShowSlides()
+    if (!active) return false
+
+    const index = matchSlideHotKey(active.slides, e)
+    if (index < 0) return false
+
+    e.preventDefault()
+    setOutput("slide", { id: active.showId, layout: active.layoutId, index, line: 0 })
+    updateOut(active.showId, index, active.slideRef, true)
+    return true
+}
+
 export function keydown(e: KeyboardEvent) {
     // don't prevent close event
     if (e.key === "F4" && e.altKey) return
@@ -233,6 +265,8 @@ export function keydown(e: KeyboardEvent) {
         // fallback for macOS/Option-produced dead keys: try physical key code mapping
         const phys = keyCodeMap[e.code]
         if (phys) invokeCtrlShortcut(phys)
+
+        if (handleSlideHotKey(e)) return
         return
     }
 
@@ -242,6 +276,7 @@ export function keydown(e: KeyboardEvent) {
             e.preventDefault()
             altKeys[e.key](e)
         }
+        if (handleSlideHotKey(e)) return
         return
     }
 
@@ -252,6 +287,8 @@ export function keydown(e: KeyboardEvent) {
     }
 
     if (isTypingTarget(document.activeElement) && e.key !== "Escape") return
+
+    if (handleSlideHotKey(e)) return
 
     // change tab with number keys
     const menu = menus[Number(e.key) - 1]

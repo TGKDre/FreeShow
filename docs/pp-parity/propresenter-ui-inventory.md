@@ -613,3 +613,37 @@ What is not enforced or not wired:
 - Thumbnails skip hidden items entirely rather than showing them ghosted.
 - Hide and Lock are item properties only; they are not ProPresenter build or slide-lock
   semantics, and hiding an item does not create a reveal step.
+
+### Slide hot keys and labels: bound
+
+The `hotKey` and `label` fields added by the Slide properties pass are now wired up:
+
+- Bound hot keys: `matchSlideHotKey` in `src/frontend/utils/hotkeyMatch.ts` is called from the
+  `keydown` handler in `src/frontend/utils/shortcuts.ts`. When a keyboard event matches a slide
+  hot key in the active show's layout, the handler prevents the default action, selects that
+  slide with `setOutput("slide", ...)`, and runs `updateOut` with the same layout ref the slide
+  list uses. The existing Ctrl, Ctrl+Shift and Alt shortcuts keep priority; slide hot keys are
+  checked after them. Nothing happens when no show is open, when output is locked, or when the
+  event target is an input, textarea or contenteditable element.
+- Parsing rules: `parseHotKey` accepts `F1` to `F24`, digits `0` to `9`, single letters and
+  other single characters, with optional `Ctrl` (or `Control`), `Alt` (or `Option`) and `Shift`
+  prefixes in any order. Matching is case insensitive for letters and function keys. Every
+  modifier must match exactly, and Meta is treated as Ctrl. Unparseable strings are ignored.
+- Labels and badges: `src/frontend/components/slide/Slide.svelte` shows `slide.label` as a small
+  caption and `slide.hotKey` as a compact monospace badge in the slide list label row when set.
+  Both use existing theme variables and are display only.
+
+Unit tests in `hotkeyMatch.test.ts` cover parsing, modifiers, editable targets, unparseable hot
+keys and index matching.
+
+Unverified:
+
+- Actual key delivery from the Electron main window and output windows was not exercised in a
+  running app; only the pure matcher and the static build checks were run.
+- Duplicate hot keys resolve to the first matching slide in layout order; ProPresenter conflict
+  handling and assignment UI are not implemented.
+- Hot keys on disabled or hidden slides are not filtered out here; disabled slide playback
+  semantics are separate.
+- Label and badge layout at very narrow columns was not visually checked.
+- Modifier names such as Cmd or Command, and multi character key names such as Space or Enter,
+  are not parsed.
