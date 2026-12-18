@@ -35,7 +35,9 @@
         "file": "File",
         "edit": "Edit",
         "view": "View",
-        "help": "Help"
+        "help": "Help",
+        "app": "Grace City Presenter",
+        "presentation": "Presentation"
     },
     "screen": {
         "width": "Width",
@@ -1904,6 +1906,12 @@
         "distribute": "Distribute",
         "distribute_evenly": "Distribute Evenly",
         "distribute_horizontally": "Distribute Horizontally",
-        "distribute_vertically": "Distribute Vertically"
+        "distribute_vertically": "Distribute Vertically",
+        "next_slide": "Next Slide",
+        "previous_slide": "Previous Slide",
+        "clear_slide": "Clear Slide",
+        "clear_media": "Clear Media",
+        "clear_props": "Clear Props",
+        "clear_audio": "Clear Audio"
     }
 }

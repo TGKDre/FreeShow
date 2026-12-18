@@ -117,7 +117,9 @@ import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow
 import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
-import { clearSlide } from "../output/clear"
+import { clearBackground, clearOverlays, clearSlide } from "../output/clear"
+import { clearAudio } from "../../audio/audioFading"
+import { OutputHelper } from "../helpers/OutputHelper"
 import { defaultThemes } from "../settings/tabs/defaultThemes"
 import { activeProject } from "./../../stores"
 import type { ContextMenuItem } from "./contextMenus"
@@ -2078,6 +2080,13 @@ const clickActions = {
     pp_distribute_evenly: () => distributeEditItems("evenly"),
     pp_distribute_horizontally: () => distributeEditItems("horizontal"),
     pp_distribute_vertically: () => distributeEditItems("vertical"),
+    // ProPresenter Presentation menu
+    pp_next_slide: () => OutputHelper.advanceOutputs("next", "action"),
+    pp_previous_slide: () => OutputHelper.advanceOutputs("previous", "action"),
+    pp_clear_slide: () => clearSlide(true),
+    pp_clear_media: () => clearBackground(),
+    pp_clear_props: () => clearOverlays(),
+    pp_clear_audio: () => clearAudio("", { clearPlaylist: true, commonClear: true }),
     // formats
     find_replace: (obj: ObjData) => {
         popupData.set(obj)

@@ -205,6 +205,13 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     pp_distribute_evenly: { label: "pp.distribute_evenly" },
     pp_distribute_horizontally: { label: "pp.distribute_horizontally" },
     pp_distribute_vertically: { label: "pp.distribute_vertically" },
+    // ProPresenter menu bar (Presentation menu)
+    pp_next_slide: { label: "pp.next_slide", icon: "next", shortcuts: ["→"] },
+    pp_previous_slide: { label: "pp.previous_slide", icon: "previous", shortcuts: ["←"] },
+    pp_clear_slide: { label: "pp.clear_slide", icon: "hide", shortcuts: ["F2"] },
+    pp_clear_media: { label: "pp.clear_media", icon: "hide", shortcuts: ["F3"] },
+    pp_clear_props: { label: "pp.clear_props", icon: "hide", shortcuts: ["F4"] },
+    pp_clear_audio: { label: "pp.clear_audio", icon: "hide", shortcuts: ["F5"] },
     // MEDIA
     preview: { label: "main.open", icon: "eye", iconColor: "#ffc3d3" },
     play: { label: "media.play", icon: "play", iconColor: "#7d81ff" },
@@ -262,9 +269,11 @@ export const contextMenuGroups = {
 }
 
 export const contextMenuLayouts: { [key: string]: string[] } = {
-    // MENU
-    file: ["save", "import_more", "export_more", "SEPARATOR", "quit"],
-    edit: ["undo", "redo", "history", "SEPARATOR", "cut", "copy", "paste", "delete", "SEPARATOR", "selectAll"], // , "cut"
+    // MENU (ProPresenter menu bar order: app menu, File, Edit, Presentation, View, Help)
+    app: ["about", "SEPARATOR", "settings", "SEPARATOR", "quit"],
+    file: ["newShow", "newProject", "SEPARATOR", "save", "import_more", "export_more", "SEPARATOR", "quit"],
+    edit: ["undo", "redo", "history", "SEPARATOR", "cut", "copy", "paste", "duplicate", "delete", "SEPARATOR", "selectAll", "deselect_all_items", "SEPARATOR", "quick_search"],
+    presentation: ["newSlide", "SEPARATOR", "pp_next_slide", "pp_previous_slide", "SEPARATOR", "pp_clear_slide", "pp_clear_media", "pp_clear_props", "pp_clear_audio"], // , "cut"
     view: ["focus_mode", "fullscreen"], // , "resetZoom", "zoomIn", "zoomOut"
     help: ["quick_search", "shortcuts", "docs", "quick_start_guide", "about"],
     // MAIN
