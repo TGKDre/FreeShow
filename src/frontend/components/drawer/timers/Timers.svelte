@@ -24,10 +24,16 @@
     const readOnly = profile.global === "read"
 
     // $: sortedTimers = getSortedTimers($timers)
-    const typeOrder = { counter: 1, clock: 2, event: 3, pco_live: 4 }
+    const typeOrder = { counter: 1, clock: 2, countdown: 1, countdownToTime: 2, elapsed: 3, event: 4, pco_live: 5 }
+    function isRunnable(timer: any) {
+        return timer.type === "counter" || timer.timerType === "countdown" || timer.timerType === "elapsed"
+    }
+    function groupKey(timer: any) {
+        return timer.timerType || timer.type
+    }
     $: sortedTimers = sortByName(keysToID(clone($timers)), "name", true)
-        .filter((a) => (onlyPlaying ? (a.type === "counter" || a.type === "pco_live") && $activeTimers.some((at) => a.id === at.id) : true))
-        .sort((a, b) => typeOrder[a.type] - typeOrder[b.type])
+        .filter((a) => (onlyPlaying ? isRunnable(a) && $activeTimers.some((at) => a.id === at.id) : true))
+        .sort((a, b) => (typeOrder[groupKey(a)] || 9) - (typeOrder[groupKey(b)] || 9))
     $: filteredTimersTags = sortedTimers.filter((a) => !$activeTimerTagFilter.length || (a.tags?.length && !$activeTimerTagFilter.find((tagId) => !a.tags?.includes(tagId)))).filter((a) => !a.tags?.some((tagId) => profile[tagId] === "none"))
     $: sortedTimersWithProject = filteredTimersTags.sort((a, b) => (list.includes(a.id) && !list.includes(b.id) ? -1 : 1))
     $: filteredTimers = searchValue.length > 1 ? sortedTimersWithProject.filter((a) => a.name.toLowerCase().includes(searchValue.toLowerCase())) : sortedTimersWithProject
@@ -95,6 +101,9 @@
     const timerTypeNames = {
         counter: "pp.countdown_timer",
         clock: "pp.countdown_to_time",
+        countdown: "pp.countdown_timer",
+        countdownToTime: "pp.countdown_to_time",
+        elapsed: "pp.elapsed_time",
         event: "timer.to_event",
         pco_live: "PCO Live"
     }
@@ -124,12 +133,15 @@
         {/if}
         {#each filteredTimers as timer, i}
             {@const isReadOnly = readOnly || timer.tags?.some((tagId) => profile[tagId] === "read")}
-            {@const title = timer.type === filteredTimers[i - 1]?.type ? "" : timer.type}
+            {@const key = groupKey(timer)}
+            {@const title = key === groupKey(filteredTimers[i - 1] || {}) ? "" : key}
             {@const isActive = $activeTimers.find((a) => a.id === timer.id)}
-            {@const isPlaying = timer.type !== "counter" || $activeTimers.find((a) => a.id === timer.id && a.paused !== true)}
-            {@const startTime = timer.startDynamic !== undefined ? (getTimerDynamicValue(timer.startDynamic) ?? 0) : timer.start || 0}
-            {@const endTime = timer.endDynamic !== undefined ? (getTimerDynamicValue(timer.endDynamic) ?? 0) : timer.end || 0}
-            {@const isCountdown = startTime > endTime}
+            {@const runnable = isRunnable(timer)}
+            {@const isElapsed = timer.timerType === "elapsed"}
+            {@const isPlaying = !runnable || $activeTimers.find((a) => a.id === timer.id && a.paused !== true)}
+            {@const startTime = timer.startDynamic !== undefined ? (getTimerDynamicValue(timer.startDynamic) ?? 0) : timer.timerType === "countdown" ? (timer.duration ?? timer.start ?? 0) : timer.timerType === "elapsed" ? 0 : timer.start || 0}
+            {@const endTime = timer.endDynamic !== undefined ? (getTimerDynamicValue(timer.endDynamic) ?? 0) : timer.timerType === "countdown" || timer.timerType === "elapsed" ? 0 : timer.end || 0}
+            {@const isCountdown = timer.timerType ? timer.timerType === "countdown" : startTime > endTime}
 
             {#if i === 0 && list.length}
                 <h5><T id="remote.project" /></h5>
@@ -141,7 +153,7 @@
                 <div class:outline={!onlyPlaying && isActive} class:project={list.includes(timer.id)} class={onlyPlaying ? "" : `context #global_timer${isReadOnly ? "_readonly" : ""}`} style="display: flex;flex-direction: column;justify-content: space-between;padding: 3px;">
                     <div style="display: flex;justify-content: space-between;align-items: center;">
                         <div style="display: flex;{onlyPlaying ? '' : 'width: 50%;'}">
-                            <Button disabled={isReadOnly || timer.type !== "counter"} on:click={() => playPauseGlobal(timer.id, timer)} title={translateText(isPlaying ? "pp.pause" : "pp.start")}>
+                            <Button disabled={isReadOnly || !runnable} on:click={() => playPauseGlobal(timer.id, timer)} title={translateText(isPlaying && isActive ? "pp.pause" : "pp.start")}>
                                 <Icon id={isPlaying ? "pause" : "play"} white={!isPlaying} />
                             </Button>
                             {#if !onlyPlaying}
@@ -154,7 +166,7 @@
                                         </span>
                                     {/if}
                                 </p>
-                                {#if timer.type === "counter"}
+                                {#if runnable}
                                     <span class="direction" style="align-self: center;font-size: 0.75em;opacity: 0.6;white-space: nowrap;">
                                         <T id={isCountdown ? "pp.count_down" : "pp.count_up"} />
                                     </span>
@@ -162,7 +174,7 @@
                             {/if}
                         </div>
 
-                        {#if timer.type === "counter"}
+                        {#if runnable && !isElapsed}
                             <Slider disabled={isReadOnly} style="background: var(--primary);align-self: center;margin: 0 10px;" on:input={(e) => updateActiveTimer(e, { id: timer.id }, timer)} on:mousedown={() => disableDragging.set(true)} value={getCurrentValue(timer, { id: timer.id }, $activeTimers)} min={Math.min(startTime, endTime)} max={Math.max(startTime, endTime)} invert={endTime < startTime} />
                         {/if}
 
@@ -171,14 +183,14 @@
                                 <Timer id={timer.id} {today} />
                                 <!-- {getTimes(list[active].timer.start, list[active].timer.format)} -->
 
-                                {#if timer.type === "counter" && endTime && endTime !== 0}
+                                {#if runnable && endTime && endTime !== 0}
                                     <span class="end" style="opacity: 0.6;font-size: 0.8em;align-self: center;margin-left: 5px;">
                                         {joinTime(secondsToTime(endTime))}
                                     </span>
                                 {/if}
                             </span>
 
-                            {#if timer.type === "counter" && isActive}
+                            {#if runnable && !isElapsed && isActive}
                                 {@const currentVal = getCurrentValue(timer, { id: timer.id }, $activeTimers)}
                                 {@const minVal = Math.min(startTime, endTime)}
                                 {@const maxVal = Math.max(startTime, endTime)}
@@ -190,14 +202,14 @@
                                 {/if}
                             {/if}
 
-                            {#if timer.type === "counter" && !onlyPlaying}
+                            {#if runnable && !onlyPlaying}
                                 <Button on:click={() => resetTimer(timer.id)} title={translateText("pp.reset")} disabled={isReadOnly || !isActive}>
                                     <T id="pp.reset" />
                                 </Button>
                             {/if}
                         </div>
                     </div>
-                    {#if !onlyPlaying && timer.type === "counter"}
+                    {#if !onlyPlaying && runnable && !isElapsed}
                         <label class="overrun" title={translateText("pp.allows_overrun")}>
                             <input type="checkbox" checked={!!timer.overflow} disabled={isReadOnly} on:change={(e) => onOverflowChange(e, timer.id)} />
                             <span><T id="pp.allows_overrun" /></span>

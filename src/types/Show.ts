@@ -210,10 +210,18 @@ export interface ShowGroup {
     shortcut?: string
 }
 
+export type PpTimerType = "countdown" | "countdownToTime" | "elapsed"
+export type TimerDisplayFormat = "HH:MM:SS" | "MM:SS" | "HH:MM"
+
 export interface Timer {
     id?: string
     name: string
     type: "counter" | "clock" | "event" | "pco_live"
+    // ProPresenter timer type (TimerTypeCountdown / TimerTypeCountdownToTime / TimerTypeElapsedTime)
+    timerType?: PpTimerType
+    format?: TimerDisplayFormat // ProPresenter timerFormatString
+    targetTime?: string // "HH:MM" or "HH:MM:SS", target clock time for countdownToTime
+    duration?: number // seconds, for countdown
     viewType?: "time" | "line" | "circle"
     circleMask?: boolean
     showHours?: boolean // use just minutes or minutes and hours

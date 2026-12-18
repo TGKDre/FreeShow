@@ -458,6 +458,30 @@ timer data supports them:
   per-timer overrun colour/flash controls also stay in the popup. The `event` and `pco_live`
   timer types have no ProPresenter timer counterpart.
 
+### Timer model: countdown, countdown to time, elapsed
+
+The fork's timer data (`Timer` in `src/types/Show.ts`) now carries ProPresenter's three timer
+types as explicit optional fields alongside the legacy `counter` / `clock` / `event` /
+`pco_live` values, so saved timers keep loading and running as before:
+
+- `timerType?: "countdown" | "countdownToTime" | "elapsed"` (ProPresenter `timerConfiguration`
+  oneof), `format?: "HH:MM:SS" | "MM:SS" | "HH:MM"` (`timerFormatString`),
+  `duration?: number` (seconds, countdown) and `targetTime?: string` (`HH:MM` or `HH:MM:SS`,
+  countdown to a time). Timers without `timerType` still resolve through the legacy fields.
+- Math lives in `src/frontend/components/drawer/timers/timerMath.ts` (pure functions, covered by
+  `timerMath.test.ts`): `secondsUntilTarget` returns seconds until the target clock time today
+  (negative once passed), `getPpTimerSeconds` counts down a duration, counts down to a clock
+  time, or uses the running value for elapsed, and `formatTimerSeconds` formats a value using
+  the chosen `HH:MM:SS` / `MM:SS` / `HH:MM` format. `getCurrentTimerValue` uses it for typed
+  timers, the tick loop (`timerTick.ts`) advances elapsed timers upward from zero, and the
+  `Timer.svelte` renderer uses the chosen format when present.
+- The timer edit popup offers ProPresenter's type picker on create (Countdown Timer, Countdown
+  to a Time, Elapsed Time, plus the fork's event and PCO Live) and a Timer Type dropdown when
+  editing. Countdown shows Duration (`pp.duration`), countdown to a time shows Target Time
+  (`pp.target_time`), and all three show a Format dropdown (`pp.format`). The panel groups
+  rows by type with `Countdown Timer`, `Countdown to a Time` and `Elapsed Time` headings and
+  lets all three types start, pause and reset.
+
 ### Editor inspector: DONE (first slice)
 
 The editor right inspector (`EditTools.svelte`) now exposes ProPresenter-style tabs over the

@@ -1281,7 +1281,8 @@
         "mask": "Mask",
         "end_on_time": "End item on time",
         "full_length": "Full item length",
-        "end_service": "End service on time"
+        "end_service": "End service on time",
+        "elapsed_hint": "Counts up from zero when started."
     },
     "clock": {
         "type": "Type",
@@ -1938,6 +1939,11 @@
         "hide_item": "Hide Item",
         "unhide_item": "Unhide Item",
         "show_hidden": "Show Hidden Items",
-        "destination": "Destination"
+        "destination": "Destination",
+        "timer_type": "Timer Type",
+        "elapsed_time": "Elapsed Time",
+        "target_time": "Target Time",
+        "duration": "Duration",
+        "format": "Format"
     }
 }
