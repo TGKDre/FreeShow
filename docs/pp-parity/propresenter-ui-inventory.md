@@ -702,9 +702,11 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   (`Slide.settings.resolution` is only used by slide styles and stage layouts), so wiring this
   menu now would be a dead control. Needs a real per-presentation canvas size first.
 - **Reflow** (ProPresenter: Reflow Editor view, `ReflowTextList`, `ReflowTextRow`,
-  `ReflowMenuItemClick`, `ReflowEditor`, reflow row capacity and text zoom). ProPresenter's
-  Reflow editor re-splits text across slides. The fork has text fit inside a slide, but no
-  multi-slide text reflow editor. Big feature; not started.
+  `ReflowMenuItemClick`, `ReflowEditor`, reflow row capacity and text zoom). Partially wired:
+  the cue list context menu now has a Reflow action (`pp.reflow`) that re-splits a
+  presentation's plain text across slides with `formatText` using the Max lines per slide
+  (`split_lines`) setting, with undo through `history`. ProPresenter's full Reflow Editor
+  view (multi-slide text list editing with row capacity and zoom) is still not built.
 - **Mask tab / element mask style** (`MaskStyleFieldNumber`, `MaskUuidFieldNumber` in
   Pro.SerializationInterop). Partially wired: an element mask style (None, Circle, Ellipse,
   Rounded) is stored on `Item.maskStyle` and rendered in the output and on the edit canvas,
@@ -819,3 +821,25 @@ Unverified and limits:
   not read or write `maskStyle` yet.
 - `border-radius: 12%` is a fixed approximation of ProPresenter's rounded mask; there is no
   radius control.
+
+### Reflow
+
+Wired the ProPresenter cue list Reflow entry (`pp.reflow`, shown after Edit in the
+`project_show` cue context menu). It resolves the presentation cue under the cursor when its
+show exists, otherwise the active show, reads the show's plain text with `getPlainEditorText`,
+rebuilds the text blocks to the Max lines per slide limit (`split_lines` / `splitLines` store)
+and passes the reflowed text to `formatText`, so the existing slide matching, styles and
+children handling re-split the text across slides. `formatText` writes through `history`
+(UPDATE), so Ctrl+Z undoes the reflow the same way it undoes `set_plain_text`. The action
+no-ops without an error when there is no show, no text, or nothing exceeds the line limit
+(`hasReflowableText` in `src/frontend/components/helpers/reflowText.ts`).
+
+ProPresenter's full Reflow Editor view (multi-slide text list editing with row capacity and
+zoom) is still not built; only the right-click reflow action on a presentation cue is wired.
+
+Unverified and limits:
+
+- Not clicked through in the built app; verified by vitest and svelte-check plus code reading.
+- Only the Max lines per slide (split_lines) setting is applied on reflow. The ProPresenter
+  Reflow menu style commands (Bold, Italic, Underline, Strikethrough, Bigger, Smaller) are
+  not part of this action.

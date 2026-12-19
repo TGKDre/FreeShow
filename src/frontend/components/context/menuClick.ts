@@ -79,6 +79,7 @@ import {
     slidesOptions,
     sorted,
     special,
+    splitLines,
     stageShows,
     styles,
     templateCategories,
@@ -118,6 +119,9 @@ import { select } from "../helpers/select"
 import { bindSlidesToOutput, checkName, formatToFileName, getLayoutRef, openShow, removeTemplatesFromShow, updateShowsList } from "../helpers/show"
 import { changeSingleOutputStyle, sendMidi } from "../helpers/showActions"
 import { _show } from "../helpers/shows"
+import { getPlainEditorText } from "../show/getTextEditor"
+import { formatText } from "../show/formatTextEditor"
+import { hasReflowableText, reflowText } from "../helpers/reflowText"
 import { getMenuTagId, openTagManager, toggleSelectionTags, toggleTagFilter } from "../helpers/tags"
 import { loadShows } from "../helpers/setShow"
 import { clearBackground, clearOverlays, clearSlide } from "../output/clear"
@@ -2255,6 +2259,21 @@ const clickActions = {
         }
         if (get(activePage) === "edit") refreshEditSlide.set(true)
         activePage.set("edit")
+    },
+    pp_reflow: async (obj: ObjData) => {
+        const cue = getCueItems(obj.sel)[0]
+        const cueShowId = cue?.id && get(shows)[cue.id] ? cue.id : ""
+        const showId = cueShowId || get(activeShow)?.id || ""
+        if (!showId) return
+
+        if (!get(showsCache)[showId]) await loadShows([showId])
+        if (!get(showsCache)[showId]) return
+
+        const maxLines = Number(get(splitLines)) || 0
+        const text = getPlainEditorText(showId)
+        if (!hasReflowableText(text, maxLines)) return
+
+        formatText(reflowText(text, maxLines), showId)
     },
     pp_show_in_library: (obj: ObjData) => {
         const cue = getCueItems(obj.sel)[0]

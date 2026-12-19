@@ -15,6 +15,7 @@ describe("ProPresenter cue list context menu", () => {
             "pp_arrangement",
             "pp_destination",
             "pp_edit_cue",
+            "pp_reflow",
             "SEPARATOR",
             "copy",
             "paste",
@@ -37,6 +38,7 @@ describe("ProPresenter cue list context menu", () => {
         expect(contextMenuItems.pp_show_hidden.label).toBe("pp.show_hidden")
         expect(contextMenuItems.pp_destination.label).toBe("pp.destination")
         expect(contextMenuItems.pp_destination.items).toEqual(["LOAD_pp_destination"])
+        expect(contextMenuItems.pp_reflow.label).toBe("pp.reflow")
     })
 
     it("defines the dynamic submenus", () => {
@@ -48,6 +50,7 @@ describe("ProPresenter cue list context menu", () => {
         expect(en.pp.add_to).toBe("Add to")
         expect(en.pp.arrangement).toBe("Arrangement")
         expect(en.pp.edit).toBe("Edit")
+        expect(en.pp.reflow).toBe("Reflow")
         expect(en.pp.show_in_library).toBe("Show in Library")
         expect(en.pp.export_bundle).toBe("Export as Bundle...")
         expect(en.pp.export_images).toBe("Export as Images...")
