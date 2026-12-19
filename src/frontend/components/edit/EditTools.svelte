@@ -18,6 +18,7 @@
     import { DEFAULT_ITEM_STYLE } from "./scripts/itemHelpers"
     import { addStyleString } from "./scripts/textStyle"
     import BoxStyle from "./tools/BoxStyle.svelte"
+    import BuildStyle from "./tools/BuildStyle.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
     import OverlayStyle from "./tools/OverlayStyle.svelte"
     import PresentationStyle from "./tools/PresentationStyle.svelte"
@@ -31,6 +32,7 @@
         item: { name: "tools.item", icon: "item" },
         shape: { name: "pp.shape", icon: "border" },
         slide: { name: "tools.slide", icon: "options", overflow: true },
+        build: { name: "pp.build", icon: "transition", overflow: true },
         presentation: { name: "pp.presentation", icon: "info" },
         filters: { name: "edit.filters", icon: "filter", overflow: true }
     }
@@ -47,7 +49,9 @@
     $: tabs.slide.remove = (!isShow && $activeEdit.type !== "template" && $activeEdit.type !== "overlay") || templateTextMode
     // Presentation tab edits show-level song metadata, so it is disabled when no show is open
     $: tabs.presentation.disabled = !$activeShow?.id || !isShow
-    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters") || (tabs.shape.remove && active === "shape") || (tabs.presentation.disabled && active === "presentation")) active = "text"
+    // Build tab edits per-slide item builds, so it only applies to show slides
+    $: tabs.build.disabled = !isShow
+    $: if ((tabs.slide.remove && active === "slide") || (tabs.filters.remove && active === "filters") || (tabs.shape.remove && active === "shape") || (tabs.presentation.disabled && active === "presentation") || (tabs.build.disabled && active === "build")) active = "text"
 
     $: templateTextMode = $activeEdit.type === "template" && $templates[activeId]?.settings?.mode === "text"
     $: if (templateTextMode) {
@@ -450,6 +454,10 @@
         {:else if active === "presentation"}
             <div class="content">
                 <PresentationStyle />
+            </div>
+        {:else if active === "build"}
+            <div class="content">
+                <BuildStyle />
             </div>
         {:else if active === "slide"}
             <div class="content">

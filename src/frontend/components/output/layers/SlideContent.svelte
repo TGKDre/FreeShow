@@ -8,6 +8,7 @@
     import { getItemText } from "../../edit/scripts/textStyle"
     import { clone } from "../../helpers/array"
     import { loadCustomFonts } from "../../helpers/fonts"
+    import { isItemVisibleAtStep } from "../../helpers/itemBuilds"
     import { getStyleTemplate, itemNeedsAutoSize, slideHasAutoSizeItem } from "../../helpers/output"
     import Textbox from "../../slide/Textbox.svelte"
     import { SlideTimeline } from "../../timeline/SlideTimeline"
@@ -131,6 +132,7 @@
             current.outSlide.itemClickReveal = outSlide.itemClickReveal
             current.outSlide.revealCount = outSlide.revealCount
             current.outSlide.line = outSlide.line
+            current.outSlide.buildStep = outSlide.buildStep
         }
     }
     function getLineState(targetLines: any, slideObj: any, fallbackId?: string) {
@@ -484,7 +486,7 @@
 
 <!-- Render all items in original order to maintain z-index layering -->
 {#each currentItems as item, index}
-    {#if item && shouldItemBeShown(item, (item.type || "text") === "text" ? [] : currentItems, showItemRef, conditionsUpdater) && (!item.clickReveal || current.outSlide?.itemClickReveal)}
+    {#if item && isItemVisibleAtStep(item, current.outSlide?.buildStep) && shouldItemBeShown(item, (item.type || "text") === "text" ? [] : currentItems, showItemRef, conditionsUpdater) && (!item.clickReveal || current.outSlide?.itemClickReveal)}
         {@const itemTransition = item.actions?.transition}
         {@const currentTransition = itemTransition || transition.between || transition.in || transition}
         {#if !transitionEnabled || currentTransition?.type === "none" || currentTransition?.duration === 0}

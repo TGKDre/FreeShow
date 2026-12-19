@@ -169,6 +169,8 @@ export interface Item {
     bindings?: string[] // bind item to stage or an output
     hidden?: boolean // hidden from output/live/stage, ghosted on the edit canvas
     locked?: boolean // non-draggable and non-resizable on the edit canvas
+    build?: number // ProPresenter build step (1-based); absent or 0 means shown with the slide
+    buildType?: "appear" | "fade" // how the item reveals when its build step is reached
     actions?: any // showTime | hideTime | transition
     clickReveal?: boolean
     lineReveal?: boolean
@@ -673,6 +675,7 @@ export interface OutSlide {
     line?: number // styles limit lines
     revealCount?: number // reveal one by one line
     itemClickReveal?: boolean // reveal item on click
+    buildStep?: number // current intra-slide build step (0 or absent shows all built items)
     // layout: ID ?
     name?: string // mostly used for PDFs
     type?: ShowType // mostly used for PDFs

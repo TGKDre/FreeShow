@@ -705,9 +705,6 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   `ReflowMenuItemClick`, `ReflowEditor`, reflow row capacity and text zoom). ProPresenter's
   Reflow editor re-splits text across slides. The fork has text fit inside a slide, but no
   multi-slide text reflow editor. Big feature; not started.
-- **Build tab** (slide builds / element build-in animations). The fork has no per-element
-  animation or build-step model, and the output has no intra-slide build stepping. Any Build
-  tab today would be a control with nothing behind it.
 - **Mask tab / element mask style** (`MaskStyleFieldNumber`, `MaskUuidFieldNumber` in
   Pro.SerializationInterop). Fork has no element masks.
 - **Edit Media, Edit Text in Overlay Mode, Make Editable** (canvas menu). No backing feature.
@@ -721,3 +718,34 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   cue menu, settings pages, timers, inspector tabs, slide badges and hot keys, element
   Hide/Lock/Add Text) before any of it is called done.
 - **CCLI fields in output**: song metadata is stored and imported, but nothing projects it yet.
+
+### Builds: step model and Build tab
+
+Wired in this slice:
+
+- `Item.build` (1-based step; absent or 0 shows with the slide) and `Item.buildType`
+  (`"appear" | "fade"`) are optional additive fields on `Item`, so old shows load unchanged.
+- `src/frontend/components/helpers/itemBuilds.ts` exports `getBuildStep`, `maxBuildStep`,
+  `isItemVisibleAtStep`, and `itemsVisibleAtStep`. Hidden items never show. Covered by
+  `itemBuilds.test.ts`.
+- Output stepping: in `OutputHelper.getNextSlide`, when the current slide still has build
+  steps left (`buildStep < maxBuildStep`) Next stays on the slide and increments
+  `OutSlide.buildStep`; previous decrements that step first. Moving to another slide,
+  playFirst/playLast, project changes, or clear omit `buildStep`, so the new slide starts at
+  0. Slides with no build steps behave exactly as before.
+- Rendering: `SlideContent.svelte` filters items through `isItemVisibleAtStep` using the
+  current `OutSlide.buildStep`.
+- Inspector: new `Build` tab (`pp.build`) in `EditTools.svelte` backed by
+  `tools/BuildStyle.svelte`. It lists the slide items in order with a step number input
+  (0 = with slide) and an Appear/Fade select, uses the same history update path as other
+  item properties so undo works, and shows the current max step. The tab is show-only and
+  the controls are disabled without a slide.
+
+Unverified and limits:
+
+- Runtime not clicked through in the built app; verified by vitest (430 passed, 10 skipped)
+  and svelte-check (210 errors, matching the pre-existing baseline) only.
+- Fade is accepted as a build type but reveals instantly; no CSS fade animation is applied.
+- Interaction between build steps and line reveal, click reveal, or style line splitting on
+  the same slide is untested; line and click reveal resolve before build steps advance.
+- Stage/live views and the ProPresenter importer do not yet read or write build data.

@@ -1972,6 +1972,13 @@
         "add_text": "Add Text",
         "lock_item": "Lock Item",
         "unlock_item": "Unlock Item",
-        "show_hidden_items": "Show Hidden Items"
+        "show_hidden_items": "Show Hidden Items",
+        "build": "Build",
+        "build_step": "Build Step",
+        "build_type": "Build Type",
+        "build_type_appear": "Appear",
+        "build_type_fade": "Fade",
+        "build_max_step": "Maximum build step",
+        "build_step_hint": "0 shows with the slide. Steps reveal in order on Next."
     }
 }

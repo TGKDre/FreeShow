@@ -9,6 +9,7 @@ import { activeFocus, activeProject, activeShow, focusMode, outLocked, outputs, 
 import { playFolder, togglePlayingMedia } from "../../utils/shortcuts"
 import { openProjectItem } from "../show/project"
 import { clone } from "./array"
+import { maxBuildStep } from "./itemBuilds"
 import { getAllActiveOutputIds, isOutputBound, setOutput } from "./output"
 import { loadShows } from "./setShow"
 import { checkActionTrigger, getFewestOutputLines, getItemWithMostLines, playPdf, updateOut } from "./showActions"
@@ -371,6 +372,13 @@ export class OutputHelper {
             if (styleLines.nextLine !== null) outSlideData.line = styleLines.nextLine
             if (clickReveal.shouldReveal) outSlideData.itemClickReveal = true
             if (clickReveal.isRevealed && linesReveal.shouldReveal) outSlideData.revealCount = linesReveal.nextReveal
+        } else if ((data.buildStep || 0) < maxBuildStep(showSlide?.items)) {
+            // stay on the same slide and reveal the next build step
+            const currentBuildStep = data.buildStep || 0
+            outSlideData.buildStep = currentBuildStep + 1
+            if (data.line !== undefined) outSlideData.line = data.line
+            if (data.revealCount !== undefined) outSlideData.revealCount = data.revealCount
+            if (data.itemClickReveal) outSlideData.itemClickReveal = true
         } else {
             // loop to start
             if (layoutRef[data.index]?.data?.end) data.index = -1
@@ -406,6 +414,12 @@ export class OutputHelper {
             if (styleLines.previousLine !== null) outSlideData.line = styleLines.previousLine
             if (linesReveal.shouldReveal) outSlideData.revealCount = linesReveal.previousReveal
             if (linesReveal.previousReveal > -1 && clickReveal._isRevealed) outSlideData.itemClickReveal = true
+        } else if ((data.buildStep || 0) > 0) {
+            // step back one build on the same slide
+            outSlideData.buildStep = (data.buildStep || 0) - 1
+            if (data.line !== undefined) outSlideData.line = data.line
+            if (data.revealCount !== undefined) outSlideData.revealCount = data.revealCount
+            if (data.itemClickReveal) outSlideData.itemClickReveal = true
         } else {
             data.index--
             while (layoutRef[data.index] && this.slideCannotBeOutputted(outputId, layoutRef[data.index])) data.index--
