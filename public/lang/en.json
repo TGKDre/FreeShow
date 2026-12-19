@@ -1992,6 +1992,12 @@
         "mask_none": "None",
         "mask_circle": "Circle",
         "mask_ellipse": "Ellipse",
-        "mask_rounded": "Rounded"
+        "mask_rounded": "Rounded",
+        "reflow_editor": "Reflow Editor",
+        "reflow_split_here": "Split here",
+        "reflow_merge_previous": "Merge with previous slide",
+        "reflow_slide": "Slide",
+        "reflow_no_rows": "No text rows",
+        "reflow_empty": "No text to reflow"
     }
 }

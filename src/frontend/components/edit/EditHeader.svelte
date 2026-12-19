@@ -1,6 +1,6 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
-    import { activeEdit, activePopup, editMode, groups, showsCache, slideNotesActive, special, templates } from "../../stores"
+    import { activeEdit, activePopup, editMode, groups, popupData, showsCache, slideNotesActive, special, templates } from "../../stores"
     import Icon from "../helpers/Icon.svelte"
     import T from "../helpers/T.svelte"
     import MaterialButton from "../inputs/MaterialButton.svelte"
@@ -14,6 +14,11 @@
 
     function mousedown(e) {
         if (!e.target.closest(".showDropdown") && !e.target.closest(".header .right")) showDropdown = false
+    }
+
+    function openReflowEditor() {
+        popupData.set({ popupTitle: "pp.reflow_editor", showId })
+        activePopup.set("reflow_editor")
     }
 
     let showDropdown = false
@@ -47,6 +52,10 @@
                     <Icon size={0.8} id="templates" white />
                 </MaterialButton>
             {/if}
+
+            <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;" title="pp.reflow_editor" on:click={openReflowEditor}>
+                <Icon size={0.8} id="format" white />
+            </MaterialButton>
 
             {#if !hideOptions}
                 <MaterialButton style="width: 32px;height: 100%;padding: 0.3em 0.5em;border-bottom-right-radius: 10px;{showDropdown ? '' : 'opacity: 0.8;'}" title="create_show.more_options" icon="more" on:click={() => (showDropdown = !showDropdown)} white={!showDropdown}>

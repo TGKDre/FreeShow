@@ -517,6 +517,7 @@ export type Popups =
     | "node_options"
     | "ai_model_manager"
     | "ai_chat"
+    | "reflow_editor"
 
 export type DefaultProjectNames = "date" | "today" | "sunday" | "week" | "custom" | "blank"
 
