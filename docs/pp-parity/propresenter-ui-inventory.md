@@ -718,6 +718,7 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   cue menu, settings pages, timers, inspector tabs, slide badges and hot keys, element
   Hide/Lock/Add Text) before any of it is called done.
 - **CCLI fields in output**: song metadata is stored and imported, but nothing projects it yet.
+- **Per-slide transition controls**: type and duration for text and media transitions are now wired in the Slide tab (see "Slide transition controls"). Easing and specific In/Out/Between/direction fields remain popup-only and are still open for the inspector.
 
 ### Builds: step model and Build tab
 
@@ -749,3 +750,26 @@ Unverified and limits:
 - Interaction between build steps and line reveal, click reveal, or style line splitting on
   the same slide is untested; line and click reveal resolve before build steps advance.
 - Stage/live views and the ProPresenter importer do not yet read or write build data.
+
+### Slide transition controls
+
+Wired in the Slide inspector tab (`src/frontend/components/edit/tools/SlideStyle.svelte`):
+
+- A Transition section with two enable checkboxes: Slide transition (`slide.transition`) and Media transition (`slide.mediaTransition`). Enabling creates a default `Transition` (text: fade, 500 ms, sine; media: fade, 800 ms, sine) matching the global transition popup; disabling writes `undefined` to clear the field.
+- When enabled, each transition exposes a Type dropdown covering every `TransitionType` value (none, fade, blur, spin, scale, slide, crossfade, fly) with translated labels, and a Duration input in seconds (stored in milliseconds, 0 to 20 s, step 0.1). Easing and specific in/out/between/direction fields remain in the existing selection Transition popup and are not duplicated here.
+- The controls update through the same `history({ id: "UPDATE", key: "slides", keys: [slideId], subkey ... })` path as the Enabled, Label, Hot Key, and Chord Chart fields, so undo/redo works. They are disabled when there is no slide or no active show.
+- `src/frontend/components/helpers/slideTransitions.ts` holds the type list, label keys, defaults, and pure `normalizeTransition`, `createSlideTransition`, and `updateSlideTransition` helpers, covered by `slideTransitions.test.ts`.
+- Labels were added under `pp` in `public/lang/en.json` (`transition`, `slide_transition`, `media_transition`, `transition_type`, `transition_crossfade`, `transition_fly`).
+
+What the fields actually drive (verified in code):
+
+- `getOutputTransitions` in `src/frontend/components/helpers/output.ts` uses `slide.transition` as the `text` transition and `slide.mediaTransition` as the `media` transition only when their `type` is truthy; otherwise it falls back to the style transition, then the global transition data.
+- `transitions.text` from `slide.transition` is passed as `actualTextTransition` to `SlideContent.svelte`, where it runs the incoming/outgoing item transition for the slide's text and other items (`SlideItemTransition`), and is also used for the metadata overlay and attribution string. It is the slide content transition, not a background wipe.
+- `transitions.media` from `slide.mediaTransition` is passed to `Background.svelte` and `BackgroundMedia.svelte`, used for Zoomed `backgroundDuration`, and passed as `slideMediaTransition` to `PdfOutput.svelte`. It affects background/media layer transitions, not the text items.
+- `getCurrentMediaTransition` in output.ts reads `slide.mediaTransition` but has no live callers (only a commented call), so it does not affect video playback today; `videoPlayer.ts` reads the global `transitionData.media` instead.
+
+Unverified and limits:
+
+- Not clicked through in the built app; verified only by vitest (436 passed, 10 skipped) and svelte-check (210 errors, the pre-existing baseline) plus code reading.
+- Easing, fade-in offset, specific In/Out/Between transitions, and slide direction are not exposed in the Slide tab; the existing Transition popup still edits them.
+- Crossfade and fly are offered because they exist in `TransitionType` and in the transition map, but no global popup option or UI test exercises them for slide transitions.

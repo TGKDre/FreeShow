@@ -1979,6 +1979,12 @@
         "build_type_appear": "Appear",
         "build_type_fade": "Fade",
         "build_max_step": "Maximum build step",
-        "build_step_hint": "0 shows with the slide. Steps reveal in order on Next."
+        "build_step_hint": "0 shows with the slide. Steps reveal in order on Next.",
+        "transition": "Transition",
+        "slide_transition": "Slide transition",
+        "media_transition": "Media transition",
+        "transition_type": "Type",
+        "transition_crossfade": "Crossfade",
+        "transition_fly": "Fly"
     }
 }
