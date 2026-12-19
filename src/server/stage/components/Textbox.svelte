@@ -6,6 +6,7 @@
     import autosize, { getAutoSizeOptions } from "../../common/util/autosize"
     import { formatTextLines } from "../../common/util/show"
     import { getStyles } from "../../common/util/style"
+    import { getMaskStyleString } from "../../common/util/itemMask"
     import { getDynamicValue, replaceDynamicValues } from "../helpers/show"
     import { getItemText } from "../helpers/textStyle"
     import Clock from "../items/Clock.svelte"
@@ -500,6 +501,7 @@
     const cssInterval = setInterval(() => updateTrigger++, 1000)
 
     $: cssVariables = createCSSVariables($variables, updateTrigger)
+    $: maskStyleString = (item?.type || "text") === "text" ? "" : getMaskStyleString(item?.maskStyle)
 </script>
 
 <svelte:window on:click={closeActions} />
@@ -509,7 +511,7 @@
     bind:this={thisElem}
     class="item"
     class:clicked={item.button?.press || item.button?.release}
-    style={style ? (getCustomStyle(itemStyle) || "") + cssVariables : null}
+    style={style ? (getCustomStyle(itemStyle) || "") + cssVariables + maskStyleString : maskStyleString || null}
     class:chords={chordLines.length}
     class:clickable={item.button?.press || item.button?.release}
     class:reveal={item.clickReveal && !clickRevealed}

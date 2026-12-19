@@ -3,6 +3,7 @@
     import autosize, { getAutoSizeOptions, type AutosizeTypes } from "../../../common/util/autosize"
     import { formatTextLines } from "../../../common/util/show"
     import { getStyles } from "../../../common/util/style"
+    import { getMaskStyleString } from "../../../common/util/itemMask"
     import { send } from "../../util/socket"
     import { mediaCache } from "../../util/stores"
 
@@ -17,6 +18,7 @@
     $: lineBg = item?.specialStyle?.lineBg
     $: lineStyleBox = lineGap ? `gap: ${lineGap}px;` : ""
     $: lineStyle = (lineRadius ? `border-radius: ${lineRadius}px;` : "") + (lineBg ? `background: ${lineBg};` : "")
+    $: maskStyleString = (item?.type || "text") === "text" ? "" : getMaskStyleString(item?.maskStyle)
 
     // AUTO SIZE
 
@@ -77,7 +79,7 @@
     }
 </script>
 
-<div class="item" style={getCustomStyle(item.style)} bind:this={itemElem}>
+<div class="item" style="{getCustomStyle(item.style)}{maskStyleString}" bind:this={itemElem}>
     {#if item.lines}
         <div class="align" style={item.align}>
             <div class="lines" style={lineStyleBox}>

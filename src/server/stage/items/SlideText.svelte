@@ -2,6 +2,7 @@
     import type { Item, Line, OutSlide } from "../../../types/Show"
     import { getStyleResolution } from "../../common/util/getStyleResolution"
     import { clone } from "../../common/util/helpers"
+    import { isItemVisibleAtStep } from "../../common/util/itemBuilds"
     import Main from "../components/Main.svelte"
     import Textbox from "../components/Textbox.svelte"
     import Zoomed from "../components/Zoomed.svelte"
@@ -60,8 +61,10 @@
     }
 
     $: itemNumber = Number(stageItem?.itemNumber || 0)
-    $: reversedItems = !itemNumber && stageItem?.invertItems ? clone(slide?.items || []) : clone(slide?.items || []).reverse()
-    $: items = style ? clone(slide?.items || []) : combineSlideItems(reversedItems)
+    // mirror the output build step for the current slide; next/previous previews show all items
+    $: slideItems = (slide?.items || []).filter((item: Item) => slideOffset !== 0 || isItemVisibleAtStep(item, currentSlide?.buildStep))
+    $: reversedItems = !itemNumber && stageItem?.invertItems ? clone(slideItems) : clone(slideItems).reverse()
+    $: items = style ? clone(slideItems) : combineSlideItems(reversedItems)
 
     function combineSlideItems(items: Item[]) {
         let oneItem: Item | null = null // merge all textbox items into one

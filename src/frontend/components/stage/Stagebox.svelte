@@ -12,6 +12,7 @@
     import { handleEmptyMediaClick, isConditionMet } from "../edit/scripts/itemHelpers"
     import { getItemText } from "../edit/scripts/textStyle"
     import { history } from "../helpers/history"
+    import { getMaskStyleString } from "../helpers/itemMask"
     import Icon from "../helpers/Icon.svelte"
     import { getExtension, loadThumbnail, mediaSize } from "../helpers/media"
     import { getActiveOutputs, getStageResolution, percentageStylePos } from "../helpers/output"
@@ -389,6 +390,9 @@
     // fixed letter width
     $: fixedWidth = item?.type === "timer" || item?.type === "clock" ? "font-feature-settings: 'tnum' 1;" : ""
 
+    // element mask for non-text stage items rendered outside Textbox
+    $: maskStyleString = (item?.type || "text") === "text" ? "" : getMaskStyleString((item as any)?.maskStyle)
+
     $: cssVariables = hasCssVar ? createCSSVariables($variables, $outputs, "stage", updateTrigger) : ""
 
     // flash background (on mount & text changes)
@@ -524,7 +528,9 @@
                     </div>
                 {:else if item.type}
                     {#if newItem}
-                        <SlideItems item={stageItemToItem(newItem)} ref={{ type: "stage", id }} fontSize={autoSize} {preview} outputId={stageOutputId} isStage />
+                        <div style="width: 100%; height: 100%;{maskStyleString}">
+                            <SlideItems item={stageItemToItem(newItem)} ref={{ type: "stage", id }} fontSize={autoSize} {preview} outputId={stageOutputId} isStage />
+                        </div>
                     {/if}
                 {:else}
                     <!-- OLD CODE -->

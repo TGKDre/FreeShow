@@ -6,6 +6,7 @@
     import autosize, { getAutoSizeOptions } from "../../common/util/autosize"
     import { keysToID, sortByName } from "../../common/util/helpers"
     import { getStyles } from "../../common/util/style"
+    import { getMaskStyleString } from "../../common/util/itemMask"
     import { getDynamicValue, replaceDynamicValues } from "../helpers/show"
     import { getItemText } from "../helpers/textStyle"
     import Clock from "../items/Clock.svelte"
@@ -126,6 +127,9 @@
     // fixed letter width
     $: fixedWidth = item?.type === "timer" || item?.type === "clock" ? "font-feature-settings: 'tnum' 1;" : ""
 
+    // element mask for non-text items rendered outside Textbox
+    $: maskStyleString = (item?.type || "text") === "text" ? "" : getMaskStyleString(item?.maskStyle)
+
     function getVariableNameId(name: string) {
         if (typeof name !== "string") return ""
         return name.toLowerCase().trim().replaceAll(" ", "_")
@@ -229,7 +233,9 @@
             {:else if item.type === "chat"}
                 <Chat name={item.chat?.name || "Stage"} />
             {:else if item.type === "media"}
-                <MediaOutput path={item.src?.includes("NowPlayingCover") ? item.src : $media[item.src] || item.src} />
+                <div style="width: 100%; height: 100%;{maskStyleString}">
+                    <MediaOutput path={item.src?.includes("NowPlayingCover") ? item.src : $media[item.src] || item.src} />
+                </div>
             {:else if item.type === "camera"}
                 <Center faded>
                     <Icon id="noImage" size={8} white />
