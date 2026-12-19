@@ -284,7 +284,7 @@
         <Actions {slide} {columns} {index} actions={layoutSlide.actions || {}} />
     {/if}
     <!-- content -->
-    <div class="slide context #{isFake ? 'slideFake' : isLocked ? 'default' : $focusMode ? 'slideFocus' : name === null ? 'slideChild' : 'slide'}" class:disabled={layoutSlide.disabled} class:afterEnd={endIndex !== null && index > endIndex} class:isDeleteHighlighted style="{style};{isDeleteHighlighted ? `--highlight-color: ${highlightColor};--highlight-bg: ${fadeColor(highlightColor, 0.35)};` : ''}" role="none" on:click>
+    <div class="slide context #{isFake ? 'slideFake' : isLocked ? 'default' : $focusMode ? 'slideFocus' : name === null ? 'slideChild' : 'slide'}" class:disabled={layoutSlide.disabled || slide.disabled} class:afterEnd={endIndex !== null && index > endIndex} class:isDeleteHighlighted style="{style};{isDeleteHighlighted ? `--highlight-color: ${highlightColor};--highlight-bg: ${fadeColor(highlightColor, 0.35)};` : ''}" role="none" on:click>
         <div class="hover overlay" />
 
         {#if isDeleteHighlighted}
@@ -452,6 +452,9 @@
                         {#if slide.hotKey}
                             <span class="hotKeyBadge" title={translateText("pp.hot_key")}>{slide.hotKey}</span>
                         {/if}
+                        {#if slide.disabled || layoutSlide.disabled}
+                            <span class="disabledBadge" title="Disabled">Disabled</span>
+                        {/if}
 
                         <!-- group is locked! -->
                         {#if isGroupLocked}
@@ -569,8 +572,9 @@
     .slide.afterEnd {
         opacity: 0.7;
     }
-    .slide.disabled {
-        opacity: 0.2;
+    .slide.disabled,
+    .context.disabled {
+        opacity: 0.45;
     }
 
     .slide:hover > .hover {
@@ -702,7 +706,8 @@
     }
 
     .slideLabel,
-    .hotKeyBadge {
+    .hotKeyBadge,
+    .disabledBadge {
         flex-shrink: 0;
         margin-inline-start: 4px;
         padding: 1px 4px;
@@ -724,6 +729,13 @@
     .hotKeyBadge {
         opacity: 0.75;
         font-family: monospace;
+    }
+
+    .disabledBadge {
+        opacity: 0.85;
+        font-style: italic;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
     }
 
     /* .open-in-browser-btn {

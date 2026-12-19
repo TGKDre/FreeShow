@@ -106,4 +106,20 @@ describe("matchSlideHotKey", () => {
         expect(matchSlideHotKey(slides, event("F25"))).toBe(-1)
         expect(matchSlideHotKey(undefined, event("F1"))).toBe(-1)
     })
+
+    it("never matches a disabled slide", () => {
+        const slides = [{ hotKey: "F1", disabled: true }, { hotKey: "2", disabled: true }]
+        expect(matchSlideHotKey(slides, event("F1"))).toBe(-1)
+        expect(matchSlideHotKey(slides, event("2"))).toBe(-1)
+    })
+
+    it("falls through a disabled slide to the next matching enabled slide", () => {
+        const slides = [{ hotKey: "F1", disabled: true }, { hotKey: "F1" }, { hotKey: "F1", disabled: false }]
+        expect(matchSlideHotKey(slides, event("F1"))).toBe(1)
+    })
+
+    it("still matches a slide with disabled explicitly false", () => {
+        const slides = [{ hotKey: "F1", disabled: false }]
+        expect(matchSlideHotKey(slides, event("F1"))).toBe(0)
+    })
 })

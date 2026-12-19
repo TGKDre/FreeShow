@@ -149,7 +149,7 @@ export function shouldOpenReplace() {
     return get(activePage) === "edit" && get(activeEdit) && ((get(activeEdit).type || "show") === "show" || get(activeEdit).type === "overlay" || get(activeEdit).type === "template")
 }
 
-function getActiveShowSlides(): { showId: string; layoutId: string; slideRef: LayoutRef[]; slides: Array<{ hotKey?: string } | undefined> } | null {
+function getActiveShowSlides(): { showId: string; layoutId: string; slideRef: LayoutRef[]; slides: Array<{ hotKey?: string; disabled?: boolean } | undefined> } | null {
     const showId = get(activeShow)?.id
     if (!showId) return null
 
@@ -159,7 +159,11 @@ function getActiveShowSlides(): { showId: string; layoutId: string; slideRef: La
     const slideRef = getLayoutRef(showId)
     if (!slideRef.length) return null
 
-    const slides = slideRef.map((ref) => show.slides?.[ref.id])
+    const slides = slideRef.map((ref) => {
+        const slide = show.slides?.[ref.id]
+        if (!slide) return slide
+        return { hotKey: slide.hotKey, disabled: slide.disabled === true || ref.data?.disabled === true }
+    })
     return { showId, layoutId: show.settings?.activeLayout || "", slideRef, slides }
 }
 

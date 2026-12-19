@@ -20,6 +20,7 @@ export interface HotKeyEventLike {
 
 interface SlideWithHotKey {
     hotKey?: string
+    disabled?: boolean
 }
 
 function isFKey(key: string): boolean {
@@ -107,6 +108,8 @@ export function matchSlideHotKey(slides: Array<SlideWithHotKey | null | undefine
     if (typeof event.key !== "string" || !event.key) return -1
 
     for (let i = 0; i < slides.length; i++) {
+        if (slides[i]?.disabled === true) continue
+
         const hotKey = slides[i]?.hotKey
         if (typeof hotKey !== "string" || !hotKey.trim()) continue
 
