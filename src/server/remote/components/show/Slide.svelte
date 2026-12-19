@@ -1,12 +1,14 @@
 <script lang="ts">
     import { fade } from "svelte/transition"
+    import type { Item } from "../../../../types/Show"
     import type { Resolution } from "../../../../types/Settings"
     import Textbox from "./Textbox.svelte"
     import Zoomed from "./Zoomed.svelte"
     import { GetLayout } from "../../util/output"
     import { getStyleResolution } from "../../../common/util/getStyleResolution"
+    import { isItemVisibleAtStep } from "../../../common/util/itemBuilds"
     import { send } from "../../util/socket"
-    import { mediaCache, outLayout, outShow, styleRes } from "../../util/stores"
+    import { mediaCache, outBuildStep, outLayout, outShow, outSlide as outSlideIndex, styleRes } from "../../util/stores"
 
     export let outSlide: number
     export let preview: boolean = false
@@ -21,6 +23,9 @@
     $: layout = GetLayout($outShow, $outLayout)[outSlide]
 
     $: showSlide = $outShow?.slides?.[layout?.id] || null
+    // mirror the output build step for the current slide; next/previous previews show all items
+    $: isCurrentSlide = $outSlideIndex === outSlide
+    $: slideItems = (showSlide?.items || []).filter((item: Item) => !isCurrentSlide || isItemVisibleAtStep(item, $outBuildStep))
     $: backgroundPath = $outShow?.media?.[layout?.background || ""]?.path || ""
     $: backgroundThumb = backgroundPath ? $mediaCache[backgroundPath] : ""
     $: canRenderPath = backgroundPath.startsWith("data:") || backgroundPath.startsWith("http://") || backgroundPath.startsWith("https://") || backgroundPath.startsWith("blob:")
@@ -49,7 +54,7 @@
             {#key outSlide}
                 <span transition:fade|local={transition} style="pointer-events: none;">
                     {#if showSlide}
-                        {#each showSlide?.items as item}
+                        {#each slideItems as item}
                             <Textbox {item} />
                         {/each}
                     {/if}

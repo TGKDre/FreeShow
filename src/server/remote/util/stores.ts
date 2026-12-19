@@ -37,6 +37,7 @@ export let activeShow: Writable<Show | null> = writable(null)
 export let shows: Writable<ShowList[]> = writable([])
 export let outData: Writable<OutData> = writable({})
 export let outSlide: Writable<number | null> = writable(null)
+export let outBuildStep: Writable<number> = writable(0)
 export let outLayout: Writable<string | null> = writable(null)
 export let styleRes: Writable<any> = writable(null) // this is actually aspect ratio
 export let outShow: Writable<Show | null> = writable(null)
@@ -137,6 +138,7 @@ export const _ = {
     shows,
     outData,
     outSlide,
+    outBuildStep,
     outLayout,
     styleRes,
     outShow,

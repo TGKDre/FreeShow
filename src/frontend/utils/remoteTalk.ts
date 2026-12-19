@@ -143,7 +143,7 @@ export const receiveREMOTE: any = {
             msg.data = out
         } else {
             const styleRes = currentOutput?.style ? get(styles)[currentOutput?.style]?.aspectRatio || get(styles)[currentOutput?.style]?.resolution : null
-            msg.data = { slide: out ? out.index : null, layout: out?.layout || null, styleRes }
+            msg.data = { slide: out ? out.index : null, layout: out?.layout || null, styleRes, buildStep: Number(out?.buildStep || 0) }
             // && out.id !== oldOutSlide
             if (out && out.id !== "temp") {
                 id = out.id

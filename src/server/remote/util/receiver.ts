@@ -98,6 +98,7 @@ export const receiver = {
         // scripture
         if (data.id === "temp") {
             _set("outSlide", 0)
+            _set("outBuildStep", Number(data.buildStep || 0))
             _set("outLayout", "default")
             const show = getShowFromItems(data.tempItems, data.nextSlides[0])
             _set("outShow", show)
@@ -108,9 +109,13 @@ export const receiver = {
         }
 
         // clear
-        if (data.slide === undefined) return
+        if (data.slide === undefined) {
+            _set("outBuildStep", 0)
+            return
+        }
 
         _set("outSlide", data.slide)
+        _set("outBuildStep", Number(data.buildStep || 0))
         if (data.layout) _set("outLayout", data.layout)
         // if (data.styleRes) _set("styleRes", data.styleRes)
         if (_get("outSlide") === null) _set("outShow", null)

@@ -945,3 +945,15 @@ Unverified and limits:
 - Not exercised in the built app; verified with vitest, svelte-check, and code reading only. The server helper duplicates are covered indirectly by the frontend `itemMask.test.ts` and `itemBuilds.test.ts` behavior, not by separate server tests.
 - The remote slide list does not filter by `buildStep`; remote thumbnails continue to show all items in a slide.
 - `StageItem.maskStyle` is still not settable from the stage inspector, so mask rendering on stage layout items only applies when such a value is present in the stage layout data.
+
+### Remote viewer builds
+
+- The app side `src/frontend/utils/remoteTalk.ts` now forwards `out.slide.buildStep` (default 0) in the `OUT` payload sent to the remote server, alongside `slide`, `layout` and `styleRes`. Before this, the remote payload omitted the build step even though the output object carried it for the stage.
+- The remote server stores it as `outBuildStep` in `src/server/remote/util/stores.ts`, set by `src/server/remote/util/receiver.ts` on every `OUT` message (including the `temp` scripture path, and reset to 0 on clear).
+- `src/server/remote/components/show/Slide.svelte` filters its items with `isItemVisibleAtStep(item, $outBuildStep)` only when the rendered slide is the current output slide (`outSlide` prop equals the `outSlide` store). Next and previous previews and the slide list thumbnails (`ShowSlide.svelte`) stay unfiltered so they show the whole slide like the stage previews.
+- Mask rendering in the remote viewer was checked: `src/server/remote/components/show/Textbox.svelte` already appends `getMaskStyleString(item.maskStyle)` for non-text items, so no change was needed there.
+
+Unverified and limits:
+
+- Not exercised in the built app; verified with vitest, svelte-check, and code reading only.
+- Remote thumbnails still show all items in a slide, including items hidden until a later build step.
