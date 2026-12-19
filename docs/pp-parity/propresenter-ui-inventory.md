@@ -705,8 +705,10 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   `ReflowMenuItemClick`, `ReflowEditor`, reflow row capacity and text zoom). Partially wired:
   the cue list context menu now has a Reflow action (`pp.reflow`) that re-splits a
   presentation's plain text across slides with `formatText` using the Max lines per slide
-  (`split_lines`) setting, with undo through `history`. ProPresenter's full Reflow Editor
-  view (multi-slide text list editing with row capacity and zoom) is still not built.
+  (`split_lines`) setting, with undo through `history`. The Reflow Editor view (`pp.reflow_editor`,
+  opened from the editor header) now lists text rows grouped by slide and supports Split here
+  and Merge with previous slide through `formatText`. Still missing: row capacity, text zoom,
+  and drag to reorder or move rows.
 - **Mask tab / element mask style** (`MaskStyleFieldNumber`, `MaskUuidFieldNumber` in
   Pro.SerializationInterop). Partially wired: an element mask style (None, Circle, Ellipse,
   Rounded) is stored on `Item.maskStyle` and rendered in the output and on the edit canvas,
@@ -843,3 +845,40 @@ Unverified and limits:
 - Only the Max lines per slide (split_lines) setting is applied on reflow. The ProPresenter
   Reflow menu style commands (Bold, Italic, Underline, Strikethrough, Bigger, Smaller) are
   not part of this action.
+
+### Reflow Editor view
+
+Built a Reflow Editor popup for the active show, opened with the Reflow Editor button
+(`pp.reflow_editor`) in the edit header (`EditHeader.svelte`).
+
+- `src/frontend/components/helpers/reflowEditor.ts` holds the pure helpers: `parseBlocks` and
+  `serializeBlocks` convert editor plain text (blank-line separated blocks, optional `[Group]`
+  header line, `[#n]` textbox markers kept as rows) to and from slide blocks; `splitRows` moves a
+  row and every row after it in the same block into a new block inserted after it, keeping the
+  group header on the first block; `mergeGroups` appends a group's rows to the previous group and
+  drops the merged group. Covered by `reflowEditor.test.ts` (13 cases).
+- `src/frontend/components/main/popups/ReflowEditor.svelte` (registered as popup
+  `reflow_editor` in `src/frontend/utils/popup.ts` and `src/types/Main.ts`) reads the show text
+  with `getPlainEditorText`, renders a scrollable list grouped by slide with one group header per
+  slide (slide number plus group name when present), and shows each row with a Split here button
+  (disabled on the first row) and a Merge with previous slide button on every group after the
+  first. Both actions serialize the edited blocks and call `formatText(text, showId)`, so the
+  write-back and Ctrl+Z undo go through the same `history` UPDATE path as the plain text editor
+  and the cue Reflow action. The view reloads from the show after each change.
+- Labels added under `pp` in `public/lang/en.json`: `reflow_editor`, `reflow_split_here`,
+  `reflow_merge_previous`, `reflow_slide`, `reflow_no_rows`, `reflow_empty`.
+
+Still missing compared with ProPresenter's Reflow Editor:
+
+- Row capacity per slide (the editor does not display or enforce a max row count or capacity
+  indicator).
+- Text zoom in the row list.
+- Drag to move rows between slides or reorder them (only Split here and Merge with previous slide
+  exist).
+
+Unverified and limits:
+
+- Not clicked through in the built app; verified by vitest and svelte-check plus code reading.
+- Undo and write-back rely on `formatText`; it re-matches and recreates slides when block text
+  changes, so slide IDs and per-slide style carryover for split or merged slides follow the
+  existing `formatText` behavior rather than a dedicated reflow transaction.
