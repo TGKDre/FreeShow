@@ -1985,6 +1985,12 @@
         "media_transition": "Media transition",
         "transition_type": "Type",
         "transition_crossfade": "Crossfade",
-        "transition_fly": "Fly"
+        "transition_fly": "Fly",
+        "mask": "Mask",
+        "mask_style": "Mask Style",
+        "mask_none": "None",
+        "mask_circle": "Circle",
+        "mask_ellipse": "Ellipse",
+        "mask_rounded": "Rounded"
     }
 }

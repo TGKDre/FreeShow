@@ -8,6 +8,7 @@
     import { isCroppedItem } from "../../helpers/cropping"
     import { history } from "../../helpers/history"
     import { getExtension, getFileName, getMediaType } from "../../helpers/media"
+    import { getMaskStyleString } from "../../helpers/itemMask"
     import { getFirstActiveOutput, getOutputResolution, percentageStylePos } from "../../helpers/output"
     import { isSlideLocked } from "../../helpers/show"
     import { createCSSVariables } from "../../helpers/showActions"
@@ -288,6 +289,9 @@
     // fixed letter width
     $: fixedWidth = item?.type === "timer" || item?.type === "clock" ? "font-feature-settings: 'tnum' 1;" : ""
 
+    // ProPresenter element masks apply to non-text items only; plain editboxes stay unmasked
+    $: maskStyleString = !plain && (item?.type || "text") !== "text" ? getMaskStyleString(item?.maskStyle) : ""
+
     $: noTextMode = ref?.type === "template" && $templates[ref?.id]?.settings?.mode === "item"
 
     // Cutout Shape
@@ -353,7 +357,7 @@
     class:isOptimized
     class:showOverflow={item?.type === "table" || cropActive}
     class:isShiftPressed
-    style="{plain ? 'width: 100%;' : `${getCustomStyle(getItemStyle(item?.style, isCroppedItem(item)), customOutputId)}; outline: ${3 / ratio}px solid rgb(255 255 255 / 0.2);z-index: ${index + 1};${filter ? 'filter: ' + filter + ';' : ''}${backdropFilter ? 'backdrop-filter: ' + backdropFilter + ';' : ''}`}{cssVariables}{fixedWidth}"
+    style="{plain ? 'width: 100%;' : `${getCustomStyle(getItemStyle(item?.style, isCroppedItem(item)), customOutputId)}; outline: ${3 / ratio}px solid rgb(255 255 255 / 0.2);z-index: ${index + 1};${filter ? 'filter: ' + filter + ';' : ''}${backdropFilter ? 'backdrop-filter: ' + backdropFilter + ';' : ''}`}{cssVariables}{fixedWidth}{maskStyleString}"
     data-index={index}
     on:mousedown={mousedown}
     on:dblclick={dblclick}

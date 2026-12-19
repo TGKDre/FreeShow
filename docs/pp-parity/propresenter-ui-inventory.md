@@ -706,7 +706,11 @@ Researched in the ProPresenter binaries and still open in Grace City Presenter:
   Reflow editor re-splits text across slides. The fork has text fit inside a slide, but no
   multi-slide text reflow editor. Big feature; not started.
 - **Mask tab / element mask style** (`MaskStyleFieldNumber`, `MaskUuidFieldNumber` in
-  Pro.SerializationInterop). Fork has no element masks.
+  Pro.SerializationInterop). Partially wired: an element mask style (None, Circle, Ellipse,
+  Rounded) is stored on `Item.maskStyle` and rendered in the output and on the edit canvas,
+  editable from the Text inspector tab for non-text items (see "Element masks"). ProPresenter
+  custom mask UUID shapes (`MaskUuidFieldNumber`) are still not supported because the fork has
+  no ProPresenter mask library.
 - **Edit Media, Edit Text in Overlay Mode, Make Editable** (canvas menu). No backing feature.
 - **Presentation inspector mode** at the top of the editor (ProPresenter Presentation / Slide /
   Build modes). Song metadata is now in the Presentation tab of the inspector; top-level mode
@@ -773,3 +777,45 @@ Unverified and limits:
 - Not clicked through in the built app; verified only by vitest (436 passed, 10 skipped) and svelte-check (210 errors, the pre-existing baseline) plus code reading.
 - Easing, fade-in offset, specific In/Out/Between transitions, and slide direction are not exposed in the Slide tab; the existing Transition popup still edits them.
 - Crossfade and fly are offered because they exist in `TransitionType` and in the transition map, but no global popup option or UI test exercises them for slide transitions.
+
+### Element masks
+
+Wired in this slice:
+
+- `Item.maskStyle?: "none" | "circle" | "ellipse" | "rounded"` (type alias `ItemMaskStyle`) is an
+  optional additive field on `Item` in `src/types/Show.ts`, so old shows load unchanged and the
+  default (absent) behaves like `none`. It maps to ProPresenter's element mask style
+  (`MaskStyleFieldNumber` in Pro.SerializationInterop); `MaskUuidFieldNumber` custom masks are
+  not modelled.
+- `src/frontend/components/helpers/itemMask.ts` holds the pure helpers: `getMaskCss(style)`
+  returns a CSS style object (`circle` and `ellipse` produce `clip-path: circle(50% at 50% 50%)`
+  and `clip-path: ellipse(50% 50% at 50% 50%)`, `rounded` produces `border-radius: 12%`, and
+  `none` / absent / unknown return `{}`), `isMasked(style)` tells whether a style changes
+  rendering, and `getMaskStyleString(style)` serializes the same declarations for inline style
+  attributes. `ITEM_MASK_STYLES` lists the four inspector options. Covered by
+  `itemMask.test.ts`.
+- Output rendering: `SlideContent.svelte` renders every item through `Textbox.svelte`, whose
+  `.item` wrapper is the element that `SlideItems` (media, image, camera, shape-style boxes,
+  etc.) fills. `Textbox.svelte` appends `getMaskStyleString(item.maskStyle)` to that wrapper's
+  inline style for any item whose type is not `text`, so image, media, camera, table and other
+  non-text items clip to the mask in outputs, previews, and the center preview. Text items are
+  never masked.
+- Editor canvas: `Editbox.svelte` appends the same mask string to its `.editItem` wrapper for
+  non-text items (not in `plain` mode), so the mask is visible while editing and in the
+  selected-item outline box.
+- Inspector: `tools/MaskStyle.svelte` adds a `Mask` section at the bottom of the Text (element)
+  inspector tab, shown only for non-text items. A dropdown offers None, Circle, Ellipse, Rounded
+  (`pp.mask*` labels in `public/lang/en.json`). Selecting a shape writes `maskStyle` through
+  `history`, using `setItems` for show slides and `UPDATE` for overlay/template items, so undo
+  works. Selecting None writes `undefined` to keep the show clean.
+
+Unverified and limits:
+
+- Not clicked through in the built app; verified only by vitest (see run below) and svelte-check
+  plus code reading.
+- ProPresenter custom mask UUID shapes (`MaskUuidFieldNumber`) are not supported: the fork has
+  no ProPresenter mask library, so only the four built-in shapes exist.
+- Stage/live views, slide list thumbnails, the ProPresenter importer, and style copy/paste do
+  not read or write `maskStyle` yet.
+- `border-radius: 12%` is a fixed approximation of ProPresenter's rounded mask; there is no
+  radius control.

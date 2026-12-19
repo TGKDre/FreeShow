@@ -171,6 +171,7 @@ export interface Item {
     locked?: boolean // non-draggable and non-resizable on the edit canvas
     build?: number // ProPresenter build step (1-based); absent or 0 means shown with the slide
     buildType?: "appear" | "fade" // how the item reveals when its build step is reached
+    maskStyle?: ItemMaskStyle // ProPresenter element mask shape; absent or "none" renders unchanged
     actions?: any // showTime | hideTime | transition
     clickReveal?: boolean
     lineReveal?: boolean
@@ -722,6 +723,7 @@ export interface Tag {
 
 export type ID = string
 export type ItemType = "text" | "media" | "camera" | "timer" | "clock" | "button" | "events" | "weather" | "variable" | "web" | "qr_code" | "icon" | "slide_tracker" | "visualizer" | "captions" | "metronome" | "chat" | "current_output" | "chart" | "table" | "slide_section" // "shape" | "video"
+export type ItemMaskStyle = "none" | "circle" | "ellipse" | "rounded"
 export type ShowType = "DIVIDER" | "show" | "image" | "video" | "audio" | "player" | "section" | "overlay" | "effect" | "pdf" | "ppt" | "screen" | "ndi" | "camera" | "folder" | "show_placeholder" // "private"
 export type TransitionType = "none" | "blur" | "fade" | "crossfade" | "fly" | "scale" | "slide" | "spin"
 export type MediaType = "media" | "video" | "image" | "effect" | "screen" | "ndi" | "omt" | "blackmagic" | "vdo" | "camera" | "player" | "audio"

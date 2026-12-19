@@ -12,6 +12,7 @@
     import { getActiveOutputs, getAllActiveOutputs, getFirstActiveOutput, getOutputLines, getOutputResolution, percentageStylePos } from "../helpers/output"
     import { createCSSVariables } from "../helpers/showActions"
     import { isCroppedItem } from "../helpers/cropping"
+    import { getMaskStyleString } from "../helpers/itemMask"
     import { getStyles, getItemStyle } from "../helpers/style"
     import SlideItemTransition from "../output/transitions/SlideItemTransition.svelte"
     import SlideItems from "./SlideItems.svelte"
@@ -782,6 +783,9 @@
     // fixed letter width
     $: fixedWidth = item?.type === "timer" || item?.type === "clock" ? "font-feature-settings: 'tnum' 1;" : ""
 
+    // ProPresenter element masks apply to non-text items only; text items are never masked
+    $: maskStyleString = (item?.type || "text") === "text" ? "" : getMaskStyleString(item?.maskStyle)
+
     // display duration
     // WIP not using transitions at the moment
     let hidden = false
@@ -829,7 +833,7 @@
 <!-- lyrics view must have "width: 100%;height: 100%;" set -->
 <div
     class="item"
-    style="{style ? getCustomStyle(getItemStyle(item?.style, isCroppedItem(item)), customOutputId, styleIdOverride, { $styles }) : 'width: 100%;height: 100%;'};{paddingCorrection}{foregroundFilters}{animationStyle.item || ''}{cssVariables}{fixedWidth}"
+    style="{style ? getCustomStyle(getItemStyle(item?.style, isCroppedItem(item)), customOutputId, styleIdOverride, { $styles }) : 'width: 100%;height: 100%;'};{paddingCorrection}{foregroundFilters}{animationStyle.item || ''}{cssVariables}{fixedWidth}{maskStyleString}"
     class:white={key && !lines?.length}
     class:key
     class:isStage

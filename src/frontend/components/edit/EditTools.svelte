@@ -20,6 +20,7 @@
     import BoxStyle from "./tools/BoxStyle.svelte"
     import BuildStyle from "./tools/BuildStyle.svelte"
     import ItemStyle from "./tools/ItemStyle.svelte"
+    import MaskStyle from "./tools/MaskStyle.svelte"
     import OverlayStyle from "./tools/OverlayStyle.svelte"
     import PresentationStyle from "./tools/PresentationStyle.svelte"
     import SlideFilters from "./tools/SlideFilters.svelte"
@@ -119,6 +120,8 @@
     $: items = $activeEdit.items.length ? getItemsByIndex([...$activeEdit.items].sort((a, b) => a - b)) : allSlideItems
     // select last item
     $: item = items?.length ? items[items.length - 1] : null
+    // index of the selected item in the slide items array
+    $: itemIndex = $activeEdit.items.length ? [...$activeEdit.items].sort((a, b) => a - b)[$activeEdit.items.length - 1] : Math.max(allSlideItems.length - 1, 0)
 
     // COPY
 
@@ -433,6 +436,9 @@
                     {#key item.type || "text"}
                         <BoxStyle id={item?.type || "text"} bind:allSlideItems bind:item {customLocalFonts} />
                     {/key}
+                    {#if (item.type || "text") !== "text"}
+                        <MaskStyle {item} index={itemIndex} />
+                    {/if}
                 {:else}
                     <Center faded>
                         <T id="empty.items" />
