@@ -8,6 +8,7 @@ import { translateText } from "../utils/language"
 import { ShowObj } from "./../classes/Show"
 import { activePopup, alertMessage, groups, shows } from "./../stores"
 import { createCategory, setTempShows } from "./importHelpers"
+import { getElementBuildProps, getProSlideFields } from "./propresenterFields"
 import { xml2json } from "./xml"
 
 type ImportFile = { content: any; name: string; extension: string }
@@ -772,7 +773,9 @@ function convertProToSlides(song: any): ConvertedShow {
         const tempSlide = tempSlides[id]
         if (!tempSlide) return layoutSlide
 
-        if (tempSlide.disabled) layoutSlide.disabled = true
+        if (tempSlide.disabled) {
+            layoutSlide.disabled = true
+        }
 
         if (tempSlide.media) {
             const mediaId = uid()
@@ -799,6 +802,17 @@ function convertProToSlides(song: any): ConvertedShow {
             slide.color = color || ""
             slide.group = group
             if (globalGroup) slide.globalGroup = globalGroup
+        }
+
+        if (tempSlide.disabled) slide.disabled = true
+        if (tempSlide.hotKey) slide.hotKey = tempSlide.hotKey
+        if (tempSlide.transition) {
+            slide.transition = tempSlide.transition
+            layoutSlide.transition = tempSlide.transition
+        }
+        if (tempSlide.mediaTransition) {
+            slide.mediaTransition = tempSlide.mediaTransition
+            layoutSlide.mediaTransition = tempSlide.mediaTransition
         }
 
         slides[slideId] = slide
@@ -1161,9 +1175,10 @@ function spaceOutText(items: any[], slide?: { width: number; height: number }): 
 }
 
 function getItems(baseSlide: any): any[] {
-    const elements = (baseSlide?.elements || []).filter((e: any, i: number, all: any[]) => !isStackedTwin(e, i, all))
+    const rawElements: any[] = Array.isArray(baseSlide?.elements) ? baseSlide.elements : []
+    const buildProps = getElementBuildProps(rawElements, baseSlide?.elementBuildOrder)
     const order = baseSlide?.elementBuildOrder
-    let els = elements.map((e: any, i: number) => ({ e, i, uuid: e?.element?.uuid?.string }))
+    let els = rawElements.map((e: any, i: number) => ({ e, i, uuid: e?.element?.uuid?.string })).filter(({ e, i }) => !isStackedTwin(e, i, rawElements))
     if (Array.isArray(order) && order.length) {
         const rank = new Map<any, number>()
         order.forEach((o: any, idx: number) => rank.set(o && typeof o === "object" ? (o.string ?? o) : o, idx))
@@ -1177,19 +1192,20 @@ function getItems(baseSlide: any): any[] {
         els = els.slice().reverse()
     }
     const out: any[] = []
-    els.forEach(({ e }) => {
+    els.forEach(({ e, i }) => {
         const element = e.element || {}
         const bounds = element.bounds
         const fill = element.fill
         const mediaUrl = fill?.media?.url?.absoluteString || ""
         const opacity = typeof element.opacity === "number" ? element.opacity : 1
         const decoded = (decodeRTF(element.text?.rtfData) || "").trim()
-        if (mediaUrl) out.push({ kind: "media", bounds, src: mediaUrl, opacity })
+        const build = buildProps.get(i) || {}
+        if (mediaUrl) out.push({ kind: "media", bounds, src: mediaUrl, opacity, ...build })
         // A filled plate is only drawn for an element that has no text of its own: those carries-back boxes are
         // the badge discs. A text element's fill is its glyph colour source, not a painted rectangle.
-        else if (!decoded && fill?.color && (fill.color.alpha ?? 1) > 0) out.push({ kind: "shape", bounds, color: fillColorValue(fill.color), round: true, opacity })
+        else if (!decoded && fill?.color && (fill.color.alpha ?? 1) > 0) out.push({ kind: "shape", bounds, color: fillColorValue(fill.color), round: true, opacity, ...build })
         if (decoded) {
-            const built = getItem(e)
+            const built = getItem(e, build)
             // A text box can extend past the right edge of the slide; the frame is what clips it, so the squeeze
             // has to fit the visible width, not the box width.
             built.slideWidth = baseSlide?.size?.width || 1920
@@ -1236,13 +1252,17 @@ function getSlides(cues: any): Record<string, any> {
     if (!Array.isArray(cues)) return slides
 
     cues.forEach((slide: any) => {
-        const baseSlide = slide.actions?.find((a: any) => a.slide?.presentation)?.slide?.presentation?.baseSlide || {}
+        const fields = getProSlideFields(slide)
+        const baseSlide = fields.baseSlide
         if (!baseSlide) return
 
         slides[slide.uuid.string] = {
             name: slide.name,
-            disabled: !slide.isEnabled,
+            disabled: fields.disabled,
+            hotKey: fields.hotKey,
             media: slide.actions?.find((a: any) => a.media?.element)?.media?.element?.url?.absoluteString,
+            transition: fields.transition,
+            mediaTransition: fields.mediaTransition,
             backgroundColor: slideBackgroundColor(baseSlide.backgroundColor),
             size: baseSlide.size,
             items: getItems(baseSlide)
@@ -1252,11 +1272,12 @@ function getSlides(cues: any): Record<string, any> {
     return slides
 }
 
-function getItem(item: any) {
+function getItem(item: any, build: { build?: number; buildType?: "appear" | "fade" } = {}) {
     const element = item.element || {}
     const attributes = element.text?.attributes || {}
     const font = attributes.font
     return {
+        ...build,
         kind: "text",
         bounds: element.bounds,
         scaleBehavior: element.text?.scaleBehavior ?? 0,

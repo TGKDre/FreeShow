@@ -843,3 +843,39 @@ Unverified and limits:
 - Only the Max lines per slide (split_lines) setting is applied on reflow. The ProPresenter
   Reflow menu style commands (Bold, Italic, Underline, Strikethrough, Bigger, Smaller) are
   not part of this action.
+
+### Importer mappings for parity fields
+
+The ProPresenter converter (`src/frontend/converters/propresenter.ts`) now fills the fork fields added
+for parity, using only fields present in the decoded `public/proto/*.proto` objects. Pure mappers live
+in `src/frontend/converters/propresenterFields.ts` and are covered by
+`src/frontend/converters/propresenterFields.test.ts`.
+
+- Build step: source `Slide.Element.build_in` (`start`), ordered by `Slide.element_build_order`
+  (element array order when absent); mapped to `Item.build` for text, media and shape items. Rule:
+  elements with no `build_in` or `start = START_WITH_SLIDE` (3) are visible with the slide and keep no
+  build step; the remaining elements get consecutive steps starting at 1 in build order, with
+  `START_WITH_PREVIOUS` (1) sharing the previous step and `START_ON_CLICK` (0, the proto3 default) /
+  `START_AFTER_PREVIOUS` (2) opening the next step.
+- Build type: source `Slide.Element.build_in.transition` (effect or positive duration); mapped to
+  `Item.buildType` as `"fade"` when the build carries a transition, else `"appear"`.
+- Slide enabled/disabled: source `Cue.isEnabled` (inverted); mapped to `Slide.disabled` and the layout
+  slide's legacy `disabled` flag.
+- Slide hot key: source `Cue.hot_key.code` (`rv.data.HotKey.KeyCode`: letters, digits, keypad, F1 to
+  F20); mapped to `Slide.hotKey` as free text (`A`, `1`, `F5`). `control_identifier` is ignored because
+  its meaning is not a display key label. Unmapped key codes are skipped.
+- Slide transition: source `PresentationSlide.transition` (`duration` in seconds, `effect.name` /
+  `renderId`); mapped to `Slide.transition` and the layout slide's `transition`. Duration converts to
+  milliseconds, easing defaults to `sine`, and the effect text maps to the fork `TransitionType`
+  (blur, crossfade, fly, spin, scale, slide, none; dissolve/fade and unknown names fall back to fade).
+- Media transition: source `Action.media.transition` on the cue's media action; mapped to
+  `Slide.mediaTransition` and the layout slide's `mediaTransition` with the same transition mapper
+  (800 ms fallback).
+- Slide label: skipped. `Cue`, `PresentationSlide` and `Slide` in the decoded proto carry no label
+  field, even though the DLL property names mention one.
+- Slide chord chart: skipped. `PresentationSlide.chord_chart` is an `rv.data.URL` asset reference, not
+  inline chord text, so writing its path into `Slide.chordChart` would be wrong.
+- Element mask style: skipped. The decoded `Graphics.Element` only carries a `text_line_mask` oneof
+  (text line fill mask) and `hidden`; it has no element mask style enum corresponding to
+  `Item.maskStyle` (`none`, `circle`, `ellipse`, `rounded`), and custom mask UUID shapes have no fork
+  library.

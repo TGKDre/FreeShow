@@ -121,6 +121,10 @@ export interface Slide {
     hotKey?: string
     /** ProPresenter chord chart text for this slide. */
     chordChart?: string
+    /** Per-slide ProPresenter text transition. */
+    transition?: Transition
+    /** Per-slide ProPresenter media transition. */
+    mediaTransition?: Transition
     items: Item[]
     timeline?: Timeline
 
